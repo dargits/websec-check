@@ -2,6 +2,7 @@ export const SUPPORTED_LOCALES = ['vi', 'en'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const LANG_STORAGE_KEY = 'websec-lang';
+export const LANG_COOKIE_NAME = 'lang';
 
 export function isLocale(segment: string | undefined): segment is Locale {
   return segment === 'vi' || segment === 'en';
@@ -32,6 +33,13 @@ export function savePreferredLocale(locale: Locale): void {
     window.localStorage.setItem(LANG_STORAGE_KEY, locale);
   } catch {
     // ignore storage errors
+  }
+  try {
+    const secure =
+      typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${LANG_COOKIE_NAME}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  } catch {
+    // ignore cookie errors
   }
 }
 
