@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.mmdb
+*.mmdb.gz
+data/geoip/
+playwright-report/
+test-results/
+blob-report/
+e2e/.cache/
+.DS_Store
+*.log
