@@ -1,5 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from 'playwright';
 import type { Logger } from 'pino';
+import type { BrowserHealth } from '@websec/shared';
 import type { Config } from '../config.js';
 import { EgressProxy } from '../security/egress-proxy.js';
 import type { PolicyOptions } from '../security/url-policy.js';
@@ -58,6 +59,26 @@ export class BrowserPool {
 
   constructor(private readonly opts: BrowserPoolOptions) {
     this.launchFn = opts.launcher ?? ((options) => chromium.launch(options));
+  }
+
+  status(): { browser: BrowserHealth; sandbox: boolean } {
+    return {
+      browser: this.browser !== null && this.browser.isConnected() ? 'ready' : 'error',
+      sandbox: this.opts.config.CHROMIUM_SANDBOX,
+    };
+  }
+
+  /**
+   * Launch Chromium eagerly at startup so sandbox / seccomp / AppArmor failures
+   * surface immediately in logs and `/healthz` instead of waiting for the first scan.
+   */
+  async warmup(): Promise<boolean> {
+    try {
+      await this.getBrowser();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private async ensureFallbackProxy(): Promise<number> {

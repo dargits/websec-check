@@ -20,11 +20,16 @@ services:
       - /home/pwuser/.cache:rw,noexec,nosuid,size=64m
     cap_drop:
       - ALL
-    # Chromium sandbox stays enabled via Playwright's seccomp profile
-    # (allows user-namespace clone/unshare without adding Linux capabilities).
+    # Chromium OS sandbox stays enabled with cap_drop: [ALL]:
+    # - seccomp-profile.json allows user-namespace creation and unconditional `chroot`
+    #   (safe because the kernel still requires CAP_SYS_CHROOT inside the caller's user
+    #   namespace, which only Chromium's own sandbox namespace holds).
+    # - apparmor=websec-chromium permits `userns,` on Ubuntu 24.04+ where
+    #   kernel.apparmor_restrict_unprivileged_userns=1 is enabled by default.
     security_opt:
       - no-new-privileges:true
       - seccomp=./deploy/seccomp-profile.json
+      - apparmor=websec-chromium
     networks:
       - websec_net
     logging:
@@ -38,7 +43,7 @@ services:
           'CMD',
           'node',
           '-e',
-          "fetch('http://127.0.0.1:3001/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3001/healthz').then(async r => { const d = await r.json(); process.exit(r.ok && d.browser === 'ready' && d.sandbox === true ? 0 : 1); }).catch(() => process.exit(1))",
         ]
       interval: 30s
       timeout: 5s

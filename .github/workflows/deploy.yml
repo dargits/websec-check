@@ -104,13 +104,23 @@ jobs:
           script: |
             set -euo pipefail
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-            mkdir -p ~/websec/deploy
+            mkdir -p ~/websec/deploy/apparmor
             cd ~/websec
 
             curl -fsSL "https://raw.githubusercontent.com/${REPO}/${IMAGE_TAG}/docker-compose.yml" \
               -o docker-compose.yml
             curl -fsSL "https://raw.githubusercontent.com/${REPO}/${IMAGE_TAG}/deploy/seccomp-profile.json" \
               -o deploy/seccomp-profile.json
+            curl -fsSL "https://raw.githubusercontent.com/${REPO}/${IMAGE_TAG}/deploy/apparmor/websec-chromium" \
+              -o deploy/apparmor/websec-chromium
+            curl -fsSL "https://raw.githubusercontent.com/${REPO}/${IMAGE_TAG}/deploy/install-apparmor.sh" \
+              -o deploy/install-apparmor.sh
+
+            sudo bash deploy/install-apparmor.sh
+            if ! sudo aa-status | grep -q websec-chromium; then
+              echo "AppArmor profile websec-chromium failed to load" >&2
+              exit 1
+            fi
 
             umask 077
             touch .env
@@ -128,14 +138,15 @@ jobs:
             docker compose up -d
 
             for i in $(seq 1 30); do
-              if curl -sf http://127.0.0.1:3001/healthz > /dev/null; then
-                echo "Healthcheck OK"
+              if HEALTH="$(curl -sf http://127.0.0.1:3001/healthz)" && \
+                 echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); sys.exit(0 if d.get('browser')=='ready' and d.get('sandbox') is True else 1)"; then
+                echo "Healthcheck OK: $HEALTH"
                 exit 0
               fi
               sleep 3
             done
 
-            echo "Healthcheck failed after 90s; recent logs:"
+            echo "Healthcheck failed after 90s (requires browser=ready and sandbox=true); recent logs:"
             docker logs --tail=80 websec-check || true
             exit 1
 

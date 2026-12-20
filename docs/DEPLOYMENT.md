@@ -83,7 +83,26 @@ Edit `~/websec/.env` as needed (defaults in `.env.example` are production-ready 
 
 ---
 
-## 3. AWS IAM OIDC Role & GitHub Secrets
+## 3. Chromium sandbox on Ubuntu 24.04+
+
+WebSec Check runs Chromium with its OS sandbox **enabled** (`chromiumSandbox: true`) inside a hardened container (`pwuser`, `read_only: true`, `cap_drop: [ALL]`). On Ubuntu 24.04+, two kernel/container interactions prevent Chromium's namespace sandbox from starting unless configured properly:
+
+1. **AppArmor unprivileged userns restriction (`kernel.apparmor_restrict_unprivileged_userns=1`):**
+   Ubuntu 24.04 blocks unprivileged processes under Docker's default `docker-default` AppArmor profile from creating user namespaces (`clone(CLONE_NEWUSER)`).
+   - **Our fix:** We ship [`deploy/apparmor/websec-chromium`](../deploy/apparmor/websec-chromium) (`docker-default` plus `userns,`) and [`deploy/install-apparmor.sh`](../deploy/install-apparmor.sh). `docker-compose.yml` applies `apparmor=websec-chromium` and `deploy.yml` installs & verifies the profile (`sudo aa-status | grep -q websec-chromium`) on every deploy.
+   - **Why we did NOT disable the sandbox or the global sysctl:** Running `--no-sandbox` would leave Chromium's renderer exposed directly to the container OS when visiting untrusted URLs, and setting `kernel.apparmor_restrict_unprivileged_userns=0` globally would weaken every other process on the host. Scoping `userns,` to the single `websec-chromium` AppArmor profile preserves both protections.
+
+2. **Seccomp + `cap_drop: [ALL]` (`chroot` syscall):**
+   Playwright's upstream seccomp profile only allows `chroot` when the container holds `CAP_SYS_CHROOT`. Because `docker-compose.yml` drops **all** Linux capabilities (`cap_drop: [ALL]`), Chromium's namespace sandbox fails with `Check failed: sys_chroot(...)`.
+   - **Our fix:** [`deploy/seccomp-profile.json`](../deploy/seccomp-profile.json) adds an unconditional `{"names":["chroot"],"action":"SCMP_ACT_ALLOW"}` rule while keeping `cap_drop: [ALL]`.
+   - **Why this is safe:** Allowing the syscall in seccomp does not grant permission to `chroot` — the Linux kernel still enforces `CAP_SYS_CHROOT` inside the caller's user namespace. Because the container process has no capabilities in its own user namespace, only Chromium's freshly created sandbox user namespace can call `chroot`.
+
+3. **Fail-fast warm-up & healthcheck:**
+   On startup, the API eagerly launches Chromium once and reports `browser: "ready" | "error"` and `sandbox: true | false` on `GET /healthz`. Both the Docker healthcheck and `deploy.yml` require `browser == "ready"` and `sandbox == true` or the deployment fails and prints container logs.
+
+---
+
+## 4. AWS IAM OIDC Role & GitHub Secrets
 
 1. Ensure the GitHub OIDC identity provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) exists in AWS IAM.
 2. Create an IAM role (e.g. `websec-github-deploy`) using:
@@ -100,7 +119,7 @@ The `deploy` job automatically logs in to `ghcr.io` on the EC2 host with `GITHUB
 
 ---
 
-## 4. Rollback
+## 5. Rollback
 
 Every deployment tags the image with its full commit SHA. To roll back to a previous commit `<OLD_SHA>`:
 
@@ -114,9 +133,14 @@ curl -sf http://127.0.0.1:3001/healthz
 
 ---
 
-## 5. Troubleshooting
+## 6. Troubleshooting
 
-- **Container fails to start Chromium ("No usable sandbox"):** The app sets `chromiumSandbox: true` by default and refuses to fall back to `--no-sandbox` in production. Verify `deploy/seccomp-profile.json` exists next to `docker-compose.yml`, `init: true` is set, and `/tmp` tmpfs is `256m`. Check `docker logs --tail=100 websec-check`. (Only in local dev environments without user namespaces may you set `CHROMIUM_SANDBOX=false`.)
+- **Container fails to start Chromium ("No usable sandbox" or `sys_chroot`):** The app warms up Chromium at startup with `chromiumSandbox: true` and refuses to fall back to `--no-sandbox` in production. Verify:
+  1. `sudo aa-status | grep websec-chromium` shows the profile loaded (re-run `sudo bash deploy/install-apparmor.sh` if missing).
+  2. `deploy/seccomp-profile.json` contains the unconditional `chroot` allow rule and sits next to `docker-compose.yml`.
+  3. `init: true` is set and `/tmp` tmpfs is `256m`.
+  4. Check `curl -s http://127.0.0.1:3001/healthz` and `docker logs --tail=100 websec-check`.
+     (Only in local dev environments without user namespaces may you set `CHROMIUM_SANDBOX=false`.)
 - **OOM kills:** Confirm 2 GB swap is active (`free -h`), `SCAN_CONCURRENCY=1`, and `mem_limit: 700m` in `docker-compose.yml`.
 - **Disk full on 20 GB volume:** Run `docker system prune -af` — Playwright images are ~1.5 GB each; `deploy.yml` prunes old images automatically before pulling.
 - **`/api/ip` shows `127.0.0.1`:** Verify `proxy_set_header X-Forwarded-For $remote_addr;` is present in `/etc/nginx/sites-available/websec` and the container listens on `127.0.0.1:3001`.

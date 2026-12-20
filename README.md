@@ -51,7 +51,15 @@ Vì máy chủ mở URL do người dùng bất kỳ nhập vào, chống **SSRF
 1. **Lớp 1 — Chính sách URL & IP thuần (`apps/api/src/security/url-policy.ts`):** Phân tích bằng WHATWG `URL` (tự chuẩn hóa các dạng số như `2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1`), chỉ cho phép `http:`/`https:`, chặn thông tin đăng nhập trong URL, chỉ cho phép cổng trong `ALLOWED_PORTS` (`80,443`), mở gói IPv4-mapped IPv6 (`::ffff:127.0.0.1`), chỉ chấp nhận dải `unicast` công khai (IPv6 thuộc `2000::/3`), chặn tên miền nội bộ (`localhost`, `*.local`, `*.internal`, tên 1 nhãn) và chặn cứng cloud metadata (`169.254.169.254`, `fd00:ec2::254`).
 2. **Lớp 2 — Kiểm duyệt DNS (`apps/api/src/security/safe-dns.ts`):** Phân giải `dns.promises.lookup(..., { all: true })` và từ chối nếu **bất kỳ** địa chỉ nào không phải IP công khai.
 3. **Lớp 3 — Egress Proxy (`apps/api/src/security/egress-proxy.ts`):** Điểm thực thi thật sự cho toàn bộ lưu lượng Chromium (kể cả redirect, iframe, ảnh, fetch/XHR, WebSocket) và yêu cầu kiểm tra HTTP→HTTPS. Proxy phân giải DNS **đúng 1 lần**, kiểm tra mọi địa chỉ rồi mở TCP trực tiếp tới **IP đã kiểm duyệt** (chống DNS rebinding). Giới hạn tối đa 150 kết nối và 15 MB cho mỗi lượt quét.
-4. **Lớp 4 — Hạ tầng (`docs/DEPLOYMENT.md`):** EC2 tách riêng **không gắn IAM Role**, bật bắt buộc **IMDSv2** với **hop limit = 1**, container chạy non-root (`pwuser`), `read_only: true` (`/tmp` tmpfs 256 MB), `cap_drop: [ALL]`, bật tường minh Chromium OS sandbox (`chromiumSandbox: true`, biến `CHROMIUM_SANDBOX=false` chỉ dùng cho dev cục bộ và bị từ chối ở `NODE_ENV=production`) kết hợp Playwright seccomp profile.
+4. **Lớp 4 — Hạ tầng (`docs/DEPLOYMENT.md`):** EC2 tách riêng **không gắn IAM Role**, bật bắt buộc **IMDSv2** với **hop limit = 1**, container chạy non-root (`pwuser`), `read_only: true` (`/tmp` tmpfs 256 MB), `cap_drop: [ALL]`, bật tường minh Chromium OS sandbox (`chromiumSandbox: true`, biến `CHROMIUM_SANDBOX=false` chỉ dùng cho dev cục bộ và bị từ chối ở `NODE_ENV=production`) kết hợp AppArmor profile `websec-chromium` và Playwright seccomp profile.
+
+### Chromium sandbox trên Ubuntu 24.04+
+
+Ubuntu 24.04 bật mặc định `kernel.apparmor_restrict_unprivileged_userns=1`, chặn các tiến trình không đặc quyền tạo user namespace để chạy Chromium sandbox. Thay vì tắt sandbox (`--no-sandbox`) hay tắt sysctl toàn máy chủ, dự án dùng:
+
+- **AppArmor (`deploy/apparmor/websec-chromium`):** dựa trên `docker-default` nhưng cấp riêng quyền `userns,` cho đúng container WebSec Check (cài đặt tự động qua `deploy/install-apparmor.sh` trong `deploy.yml`).
+- **Seccomp (`deploy/seccomp-profile.json`) + `cap_drop: [ALL]`:** bổ sung quy tắc cho phép syscall `chroot` không điều kiện để sandbox namespace của Chromium hoạt động mà vẫn giữ `cap_drop: [ALL]` (an toàn vì nhân Linux vẫn yêu cầu `CAP_SYS_CHROOT` trong chính user namespace của tiến trình gọi — chỉ sandbox namespace của Chromium mới có).
+- **Fail-fast `/healthz`:** API khởi động trước Chromium khi vừa bật và trả `browser: "ready" | "error"`, `sandbox: true | false`; pipeline triển khai chỉ coi là thành công khi `browser == "ready"` và `sandbox == true`.
 
 ---
 

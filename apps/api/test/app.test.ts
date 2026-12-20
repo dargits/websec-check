@@ -12,10 +12,22 @@ function makeApp() {
 }
 
 describe('app', () => {
-  it('GET /healthz returns ok + queue stats', async () => {
+  it('GET /healthz returns ok, queue stats, browser status and sandbox flag', async () => {
     const res = await request(makeApp()).get('/healthz');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true, queue: { size: 2, pending: 1 } });
+    expect(res.body).toEqual({ ok: true, queue: { size: 2, pending: 1 }, browser: 'ready', sandbox: true });
+  });
+
+  it('GET /healthz reports browser: error when browserStatus reports error', async () => {
+    const app = createApp({
+      config: testConfig(),
+      logger: silentLogger,
+      queueStats: () => ({ size: 0, pending: 0 }),
+      browserStatus: () => ({ browser: 'error', sandbox: true }),
+    });
+    const res = await request(app).get('/healthz');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, queue: { size: 0, pending: 0 }, browser: 'error', sandbox: true });
   });
 
   it('sets strict security headers', async () => {

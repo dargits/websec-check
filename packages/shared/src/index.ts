@@ -92,9 +92,13 @@ export interface ApiErrorBody {
   error: ScanError;
 }
 
+export type BrowserHealth = 'ready' | 'error';
+
 export interface HealthResponse {
   ok: true;
   queue: { size: number; pending: number };
+  browser: BrowserHealth;
+  sandbox: boolean;
 }
 
 export const GRADE_THRESHOLDS: readonly { grade: Grade; min: number }[] = [

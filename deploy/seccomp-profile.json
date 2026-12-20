@@ -826,6 +826,13 @@
 				]
 			},
 			"excludes": {}
+		},
+		{
+			"names": [
+				"chroot"
+			],
+			"action": "SCMP_ACT_ALLOW",
+			"comment": "Required by Chromium namespace sandbox under cap_drop: [ALL]; kernel still enforces CAP_SYS_CHROOT in the caller's user namespace."
 		}
 	]
 }

@@ -49,7 +49,9 @@ describe('BrowserPool launch & sandbox error handling', () => {
     });
 
     try {
-      await pool.getBrowser();
+      expect(pool.status()).toEqual({ browser: 'error', sandbox: true });
+      expect(await pool.warmup()).toBe(true);
+      expect(pool.status()).toEqual({ browser: 'ready', sandbox: true });
       expect(captured?.chromiumSandbox).toBe(true);
       expect(info).toHaveBeenCalledWith({ chromiumSandbox: true }, expect.stringMatching(/sandbox enabled/i));
     } finally {
@@ -57,7 +59,7 @@ describe('BrowserPool launch & sandbox error handling', () => {
     }
   });
 
-  it('logs a clear error and does not fall back when sandbox launch fails', async () => {
+  it('logs a clear error, reports browser: error on warmup failure, and does not fall back', async () => {
     const config = testConfig({ EGRESS_PROXY_PORT: '0' });
     const info = vi.fn();
     const error = vi.fn();
@@ -74,7 +76,8 @@ describe('BrowserPool launch & sandbox error handling', () => {
     });
 
     try {
-      await expect(pool.getBrowser()).rejects.toThrow(/No usable sandbox/);
+      expect(await pool.warmup()).toBe(false);
+      expect(pool.status()).toEqual({ browser: 'error', sandbox: true });
       // Must NOT retry / fall back with --no-sandbox
       expect(launcher).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledWith(

@@ -9,7 +9,7 @@ import { sendError } from './http-errors.js';
 import { createLogger } from './logger.js';
 import { ScanQueue } from './queue.js';
 import { createRateLimiters, type RateLimiters } from './rate-limit.js';
-import { healthRouter, type QueueStats } from './routes/health.js';
+import { healthRouter, type BrowserStatus, type QueueStats } from './routes/health.js';
 import { ipRouter } from './routes/ip.js';
 import { scansRouter } from './routes/scans.js';
 import { BrowserPool } from './scanner/browser.js';
@@ -23,6 +23,7 @@ export interface AppDeps {
   config: Config;
   logger: Logger;
   queueStats?: () => QueueStats;
+  browserStatus?: () => BrowserStatus;
   queue?: ScanQueue;
   policy?: PolicyOptions;
   geoip?: GeoIpService;
@@ -54,7 +55,9 @@ export function createApp(deps: AppDeps): Express {
 
   const getQueueStats =
     deps.queueStats ?? (deps.queue ? () => deps.queue!.stats() : () => ({ size: 0, pending: 0 }));
-  app.use(healthRouter(getQueueStats));
+  const getBrowserStatus =
+    deps.browserStatus ?? (() => ({ browser: 'ready' as const, sandbox: config.CHROMIUM_SANDBOX }));
+  app.use(healthRouter(getQueueStats, getBrowserStatus));
 
   const limiters = deps.limiters ?? createRateLimiters();
   const policy = deps.policy ?? policyFromConfig(config);
@@ -145,9 +148,20 @@ async function main(): Promise<void> {
     },
   });
 
-  const app = createApp({ config, logger, queue, policy, geoip });
+  const app = createApp({
+    config,
+    logger,
+    queue,
+    policy,
+    geoip,
+    browserStatus: () => pool.status(),
+  });
+
+  // Fail fast: warm up Chromium once at startup so /healthz reports browser: "ready" | "error".
+  await pool.warmup();
+
   const server = app.listen(config.PORT, config.HOST, () => {
-    logger.info({ port: config.PORT }, 'websec-check listening');
+    logger.info({ port: config.PORT, ...pool.status() }, 'websec-check listening');
   });
 
   let shuttingDown = false;
