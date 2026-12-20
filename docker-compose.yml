@@ -16,7 +16,7 @@ services:
     cpus: 1.5
     read_only: true
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=128m
+      - /tmp:rw,noexec,nosuid,size=256m
       - /home/pwuser/.cache:rw,noexec,nosuid,size=64m
     cap_drop:
       - ALL

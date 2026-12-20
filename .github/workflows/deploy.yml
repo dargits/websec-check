@@ -67,6 +67,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      packages: read
     steps:
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v6
@@ -92,14 +93,17 @@ jobs:
         env:
           IMAGE_TAG: ${{ needs.build.outputs.sha }}
           REPO: ${{ github.repository }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: IMAGE_TAG,REPO
+          envs: IMAGE_TAG,REPO,GHCR_USER,GHCR_TOKEN
           script_stop: true
           script: |
             set -euo pipefail
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
             mkdir -p ~/websec/deploy
             cd ~/websec
 
@@ -118,7 +122,9 @@ jobs:
 
             # Free disk space on the 20 GB gp3 volume before pulling the new Playwright image
             docker image prune -af
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose pull
+            docker logout ghcr.io
             docker compose up -d
 
             for i in $(seq 1 30); do

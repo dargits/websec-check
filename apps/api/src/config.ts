@@ -5,6 +5,11 @@ const bool = z
   .optional()
   .transform((v) => v === 'true' || v === '1');
 
+const boolDefaultTrue = z
+  .enum(['true', 'false', '1', '0', ''])
+  .optional()
+  .transform((v) => v !== 'false' && v !== '0');
+
 const intIn = (def: number, min: number, max: number) =>
   z.coerce.number().int().min(min).max(max).default(def);
 
@@ -57,6 +62,8 @@ const EnvSchema = z.object({
   WEB_DIST_DIR: z.string().optional(),
   /** Directory with DB-IP Lite .mmdb files. */
   GEOIP_DIR: z.string().optional(),
+  /** Keep Chromium OS sandbox enabled (default true). Disabling is dev-only and refused in production. */
+  CHROMIUM_SANDBOX: boolDefaultTrue,
   // ---- Test-only switches (rejected outside NODE_ENV=test) ----
   SSRF_TEST_ALLOW_LOOPBACK: bool,
   TEST_IGNORE_HTTPS_ERRORS: bool,
@@ -76,6 +83,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid configuration: ${issues}`);
   }
   const cfg = parsed.data;
+  if (cfg.NODE_ENV === 'production' && !cfg.CHROMIUM_SANDBOX) {
+    throw new Error(
+      'Refusing to start: CHROMIUM_SANDBOX=false is for development only and is not allowed in production',
+    );
+  }
   if (cfg.NODE_ENV !== 'test') {
     const testOnly: (keyof Config)[] = [];
     if (cfg.SSRF_TEST_ALLOW_LOOPBACK) testOnly.push('SSRF_TEST_ALLOW_LOOPBACK');

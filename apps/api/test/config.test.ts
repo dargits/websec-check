@@ -12,6 +12,16 @@ describe('loadConfig', () => {
     expect(cfg.ALLOWED_PORTS).toEqual([80, 443]);
     expect(cfg.BLOCKED_HOSTS).toEqual([]);
     expect(cfg.SSRF_TEST_ALLOW_LOOPBACK).toBe(false);
+    expect(cfg.CHROMIUM_SANDBOX).toBe(true);
+  });
+
+  it('handles CHROMIUM_SANDBOX dev-only toggle and refuses disabling in production', () => {
+    expect(loadConfig({ NODE_ENV: 'development', CHROMIUM_SANDBOX: 'false' }).CHROMIUM_SANDBOX).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'test', CHROMIUM_SANDBOX: 'false' }).CHROMIUM_SANDBOX).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'production' }).CHROMIUM_SANDBOX).toBe(true);
+    expect(() => loadConfig({ NODE_ENV: 'production', CHROMIUM_SANDBOX: 'false' })).toThrow(
+      /CHROMIUM_SANDBOX/,
+    );
   });
 
   it('parses lists', () => {

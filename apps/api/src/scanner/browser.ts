@@ -1,13 +1,42 @@
-import { chromium, type Browser, type BrowserContext } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type LaunchOptions } from 'playwright';
 import type { Logger } from 'pino';
 import type { Config } from '../config.js';
 import { EgressProxy } from '../security/egress-proxy.js';
 import type { PolicyOptions } from '../security/url-policy.js';
 
+export type ChromiumLauncher = (options: LaunchOptions) => Promise<Browser>;
+
 export interface BrowserPoolOptions {
   config: Config;
   logger: Logger;
   policy: PolicyOptions;
+  /** Optional launcher override for unit tests; defaults to `playwright.chromium.launch`. */
+  launcher?: ChromiumLauncher;
+}
+
+const SANDBOX_ERROR_RE = /no usable sandbox|sandbox|clone_newuser|suid|zygote/i;
+
+/**
+ * Build Playwright Chromium launch options.
+ * `chromiumSandbox` MUST be explicitly set because Playwright defaults it to `false`
+ * (which passes `--no-sandbox`).
+ */
+export function buildLaunchOptions(
+  config: Pick<Config, 'CHROMIUM_SANDBOX'>,
+  fallbackProxyPort: number,
+): LaunchOptions {
+  return {
+    headless: true,
+    chromiumSandbox: config.CHROMIUM_SANDBOX,
+    args: [
+      `--proxy-server=http://127.0.0.1:${fallbackProxyPort}`,
+      '--proxy-bypass-list=<-loopback>',
+      '--disable-quic',
+      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+      '--disable-dev-shm-usage',
+      '--no-first-run',
+    ],
+  };
 }
 
 /**
@@ -25,8 +54,11 @@ export class BrowserPool {
   private fallbackProxy: EgressProxy | null = null;
   private fallbackPort = 0;
   private closing = false;
+  private readonly launchFn: ChromiumLauncher;
 
-  constructor(private readonly opts: BrowserPoolOptions) {}
+  constructor(private readonly opts: BrowserPoolOptions) {
+    this.launchFn = opts.launcher ?? ((options) => chromium.launch(options));
+  }
 
   private async ensureFallbackProxy(): Promise<number> {
     if (this.fallbackProxy) return this.fallbackPort;
@@ -45,17 +77,27 @@ export class BrowserPool {
 
     this.launching = (async () => {
       const proxyPort = await this.ensureFallbackProxy();
-      const browser = await chromium.launch({
-        headless: true,
-        args: [
-          `--proxy-server=http://127.0.0.1:${proxyPort}`,
-          '--proxy-bypass-list=<-loopback>',
-          '--disable-quic',
-          '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-          '--disable-dev-shm-usage',
-          '--no-first-run',
-        ],
-      });
+      const launchOptions = buildLaunchOptions(this.opts.config, proxyPort);
+
+      let browser: Browser;
+      try {
+        browser = await this.launchFn(launchOptions);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (launchOptions.chromiumSandbox && SANDBOX_ERROR_RE.test(msg)) {
+          this.opts.logger.error(
+            { err, chromiumSandbox: true },
+            'Chromium failed to launch with sandbox enabled. Ensure the Docker seccomp profile / user namespaces are configured; refusing to fall back to --no-sandbox.',
+          );
+        } else {
+          this.opts.logger.error(
+            { err, chromiumSandbox: launchOptions.chromiumSandbox },
+            'Chromium launch failed',
+          );
+        }
+        throw err;
+      }
+
       browser.on('disconnected', () => {
         if (this.browser === browser) {
           this.browser = null;
@@ -63,7 +105,12 @@ export class BrowserPool {
         }
       });
       this.browser = browser;
-      this.opts.logger.info('chromium launched');
+      this.opts.logger.info(
+        { chromiumSandbox: Boolean(launchOptions.chromiumSandbox) },
+        launchOptions.chromiumSandbox
+          ? 'chromium launched with sandbox enabled'
+          : 'chromium launched with sandbox DISABLED (dev-only)',
+      );
       return browser;
     })();
 

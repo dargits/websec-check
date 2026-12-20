@@ -96,7 +96,7 @@ Edit `~/websec/.env` as needed (defaults in `.env.example` are production-ready 
    - `SERVER_USER` — SSH username (e.g. `ubuntu`)
    - `SSH_PRIVATE_KEY` — dedicated deploy SSH private key
 
-Make sure the GHCR package `ghcr.io/dargits/websec-check` is set to **Public** (or log in via `docker login ghcr.io` on the host if private).
+The `deploy` job automatically logs in to `ghcr.io` on the EC2 host with `GITHUB_TOKEN` (`packages: read`), pulls the image, and immediately logs out (`docker logout ghcr.io`), so private GHCR packages work on the very first deploy without storing long-lived registry credentials on the server.
 
 ---
 
@@ -116,7 +116,7 @@ curl -sf http://127.0.0.1:3001/healthz
 
 ## 5. Troubleshooting
 
-- **Container fails to start Chromium:** Verify `deploy/seccomp-profile.json` exists next to `docker-compose.yml` and `init: true` is set. Check `docker logs --tail=100 websec-check`.
+- **Container fails to start Chromium ("No usable sandbox"):** The app sets `chromiumSandbox: true` by default and refuses to fall back to `--no-sandbox` in production. Verify `deploy/seccomp-profile.json` exists next to `docker-compose.yml`, `init: true` is set, and `/tmp` tmpfs is `256m`. Check `docker logs --tail=100 websec-check`. (Only in local dev environments without user namespaces may you set `CHROMIUM_SANDBOX=false`.)
 - **OOM kills:** Confirm 2 GB swap is active (`free -h`), `SCAN_CONCURRENCY=1`, and `mem_limit: 700m` in `docker-compose.yml`.
 - **Disk full on 20 GB volume:** Run `docker system prune -af` — Playwright images are ~1.5 GB each; `deploy.yml` prunes old images automatically before pulling.
 - **`/api/ip` shows `127.0.0.1`:** Verify `proxy_set_header X-Forwarded-For $remote_addr;` is present in `/etc/nginx/sites-available/websec` and the container listens on `127.0.0.1:3001`.
