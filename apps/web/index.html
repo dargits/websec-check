@@ -2,17 +2,22 @@
 <html lang="vi" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F7F8FC" media="(prefers-color-scheme: light)" />
+    <title>Kiểm tra bảo mật website miễn phí | WebSec Check</title>
     <meta
       name="description"
-      content="WebSec Check — kiểm tra cấu hình bảo mật website thụ động (A–F) và quyền riêng tư trình duyệt (WebRTC, IP, múi giờ)."
+      content="Kiểm tra bảo mật website thụ động: đánh giá HTTPS, CSP, HSTS, security header, cookie và mixed content bằng trình duyệt thực — nhận điểm A–F và cách sửa."
     />
-    <title>WebSec Check — Kiểm tra bảo mật website &amp; quyền riêng tư</title>
+    <!--SEO_HEAD-->
     <script src="/theme-init.js"></script>
   </head>
   <body class="min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
-    <div id="root"></div>
+    <div id="root"><!--APP_HTML--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
