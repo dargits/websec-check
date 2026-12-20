@@ -1,61 +1,316 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { useTheme } from '../lib/theme';
+import { Button } from './ui/Button';
+import { Logo } from './ui/Logo';
 
-const navItems = [
+const NAV_ITEMS = [
   { to: '/', label: 'Quét website', end: true },
-  { to: '/privacy', label: 'Kiểm tra quyền riêng tư', end: false },
-  { to: '/about', label: 'Giới thiệu', end: false },
+  { to: '/privacy', label: 'Kiểm tra trình duyệt', end: false },
+  { to: '/about', label: 'Phương pháp', end: false },
 ];
 
-export function Layout() {
+function GitHubIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+    </svg>
+  );
+}
+
+export function Layout() {
+  const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Close mobile menu on route change
+  const [prevPath, setPrevPath] = useState(location.pathname);
+  if (location.pathname !== prevPath) {
+    setPrevPath(location.pathname);
+    if (menuOpen) setMenuOpen(false);
+  }
+
+  // Close on Escape and trap Tab focus inside the open mobile menu
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+      if (e.key === 'Tab' && menuRef.current) {
+        const focusables = menuRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  const handleScanNow = () => {
+    setMenuOpen(false);
+    if (location.pathname === '/') {
+      const input = document.getElementById('scan-url');
+      if (input) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus();
+      }
+    } else {
+      navigate('/');
+      window.setTimeout(() => {
+        const input = document.getElementById('scan-url');
+        input?.focus();
+      }, 80);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-[var(--surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--text)] focus:shadow-lg"
       >
         Bỏ qua đến nội dung chính
       </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <NavLink to="/" className="flex items-center gap-2 text-lg font-bold text-teal-800">
-            <img src="/favicon.svg" alt="" width={28} height={28} />
-            WebSec Check
+
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
+          <NavLink
+            to="/"
+            className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold tracking-tight text-[var(--text)]"
+          >
+            <Logo size={28} />
+            <span>WebSec Check</span>
           </NavLink>
-          <nav aria-label="Điều hướng chính">
-            <ul className="flex flex-wrap gap-1 text-sm">
-              {navItems.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `rounded-md px-3 py-2 font-medium ${
-                        isActive ? 'bg-teal-50 text-teal-900' : 'text-slate-700 hover:bg-slate-100'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+
+          {/* Desktop navigation */}
+          <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `inline-flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[var(--surface-2)] text-[var(--text)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--text)]'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
+
+          {/* Desktop actions */}
+          <div className="hidden items-center gap-2 md:flex">
+            <a
+              href="https://github.com/dargits/websec-check"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Mã nguồn trên GitHub"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              <GitHubIcon className="h-5 w-5" />
+            </a>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Moon className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+            <Button size="sm" onClick={handleScanNow}>
+              Quét ngay
+            </Button>
+          </div>
+
+          {/* Mobile controls */}
+          <div className="flex items-center gap-1 md:hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Moon className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              {menuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile slide-down menu */}
+        {menuOpen && (
+          <div
+            id="mobile-nav"
+            ref={menuRef}
+            className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 md:hidden"
+          >
+            <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium ${
+                      isActive
+                        ? 'bg-[var(--surface-2)] text-[var(--text)]'
+                        : 'text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <a
+                href="https://github.com/dargits/websec-check"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+              >
+                <GitHubIcon className="h-4 w-4" />
+                <span>GitHub</span>
+              </a>
+              <div className="mt-2 pt-2 border-t border-[var(--border)]">
+                <Button className="w-full" onClick={handleScanNow}>
+                  Quét ngay
+                </Button>
+              </div>
+            </nav>
+          </div>
+        )}
       </header>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-slate-200 bg-white text-sm text-slate-600">
-        <div className="mx-auto max-w-5xl px-4 py-4">
-          WebSec Check · Dự án mã nguồn mở của Bàn Hữu Sự ·{' '}
-          <a
-            className="text-teal-800 underline"
-            href="https://github.com/dargits/websec-check"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
+
+      <footer className="mt-16 border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2.5 text-base font-bold text-[var(--text)]"
+              >
+                <Logo size={26} />
+                <span>WebSec Check</span>
+              </Link>
+              <p className="mt-3 max-w-md text-sm text-[var(--text-muted)]">
+                Công cụ mã nguồn mở kiểm tra cấu hình bảo mật website thụ động (A–F) và quyền riêng tư trình
+                duyệt — nhanh, minh bạch, dành cho cả người không chuyên.
+              </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 text-xs text-[var(--text-muted)]">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span>Không lưu IP, không lưu nội dung trang</span>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text)]">Công cụ</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link to="/" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                    Quét website
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                    Kiểm tra trình duyệt
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text)]">
+                Tài liệu &amp; Mã nguồn
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link to="/about" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                    Phương pháp chấm điểm
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/dargits/websec-check/blob/main/SECURITY.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
+                    Chính sách bảo mật (SECURITY)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/dargits/websec-check"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
+                    GitHub Repository
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-10 flex flex-col justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
+            <p>© 2026 Bàn Hữu Sự · Giấy phép MIT</p>
+            <p>
+              Định vị IP:{' '}
+              <a
+                href="https://db-ip.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-[var(--text)]"
+              >
+                IP Geolocation by DB-IP
+              </a>{' '}
+              (CC BY 4.0)
+            </p>
+          </div>
         </div>
       </footer>
     </div>
