@@ -267,6 +267,8 @@ export const vi = {
   'privacy.tzNoCountry': 'Không có dữ liệu quốc gia từ IP để đối chiếu múi giờ.',
   'privacy.tzNoList': 'Chưa có danh sách múi giờ cho quốc gia {country}.',
   'privacy.tzMatch': 'Múi giờ trình duyệt ({tz}) khớp với quốc gia của IP ({country}).',
+  'privacy.tzOffsetMatch':
+    'Múi giờ trình duyệt ({tz}) không nằm trong danh sách chuẩn nhưng cùng độ lệch UTC hiện tại với quốc gia của IP ({country}).',
   'privacy.tzMismatch':
     'Múi giờ trình duyệt ({tz}) không khớp với quốc gia của IP ({country}). Nếu bạn đang dùng VPN, website có thể nhận ra sự chênh lệch này.',
 

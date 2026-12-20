@@ -1,4 +1,4 @@
-import { checkTimezoneConsistency } from '../consistency';
+import { checkTimezoneConsistency, formatTimezoneDisplay } from '../consistency';
 import { evaluateWebRtc } from '../webrtc';
 import { canonicalJson, sha256Hex } from './hash';
 import type {
@@ -190,11 +190,14 @@ export async function analyzeFingerprint(signals: CollectedSignals): Promise<Fin
   // 4. Browser timezone vs IP country
   const ipCountryCode = signals.network.ipInfo?.country?.code ?? null;
   const ipCountryName = signals.network.ipInfo?.country?.name ?? null;
-  const tzCheck = checkTimezoneConsistency(signals.locale.timeZone, ipCountryCode, ipCountryName);
+  const tzCheck = checkTimezoneConsistency(signals.locale.timeZone, ipCountryCode, ipCountryName, {
+    browserOffsetMinutes: -signals.locale.timezoneOffset,
+  });
+  const tzDisplay = formatTimezoneDisplay(tzCheck.browserTimezone, tzCheck.canonicalTimezone);
   consistency.push({
     id: 'timezone_ip',
     status: tzCheck.status === 'ok' ? 'pass' : tzCheck.status === 'warn' ? 'warn' : 'info',
-    evidence: `${signals.locale.timeZone}${ipCountryCode ? ` vs ${ipCountryCode}` : ''}`,
+    evidence: `${tzDisplay}${ipCountryCode ? ` vs ${ipCountryCode}` : ''}`,
   });
 
   // 5. navigator.languages vs IP country (info only)

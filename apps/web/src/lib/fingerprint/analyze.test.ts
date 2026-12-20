@@ -236,6 +236,18 @@ describe('analyzeFingerprint: consistency checks', () => {
     );
     expect(byId(res.consistency, 'webrtc_ip').status).toBe('info');
   });
+
+  it('treats deprecated timezone alias Asia/Saigon as consistent with VN and includes canonical name', async () => {
+    const base = makeSignals();
+    const res = await analyzeFingerprint(
+      makeSignals({
+        locale: { ...base.locale, timeZone: 'Asia/Saigon', timezoneOffset: -420 },
+      }),
+    );
+    const tz = byId(res.consistency, 'timezone_ip');
+    expect(tz.status).toBe('pass');
+    expect(tz.evidence).toContain('Asia/Saigon (= Asia/Ho_Chi_Minh)');
+  });
 });
 
 describe('analyzeFingerprint: automation signals', () => {

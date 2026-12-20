@@ -267,6 +267,8 @@ export const en: Translations = {
   'privacy.tzNoCountry': 'No IP country data available to compare timezones.',
   'privacy.tzNoList': 'No timezone list available for {country}.',
   'privacy.tzMatch': 'Browser timezone ({tz}) matches the IP country ({country}).',
+  'privacy.tzOffsetMatch':
+    'Browser timezone ({tz}) is not in the standard list, but its current UTC offset matches the IP country ({country}).',
   'privacy.tzMismatch':
     'Browser timezone ({tz}) does not match the IP country ({country}). If you are using a VPN, websites may notice this mismatch.',
 
