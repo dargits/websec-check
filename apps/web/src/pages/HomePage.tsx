@@ -8,6 +8,7 @@ import {
   Cookie,
   EyeOff,
   FileCode2,
+  Fingerprint,
   Globe,
   Layers,
   Lock,
@@ -281,30 +282,52 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Browser privacy teaser */}
+      {/* Browser privacy & fingerprint teasers */}
       <section className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
         <RevealBlock>
-          <Card gradient className="p-6 sm:p-10">
-            <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
-              <div className="min-w-0">
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Card gradient className="flex min-w-0 flex-col justify-between p-6 sm:p-8">
+              <div>
                 <Badge tone="accent" className="mb-3">
                   <Radio className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('home.teaserBadge')}</span>
                 </Badge>
-                <h2 className="text-2xl font-bold text-[var(--text)] sm:text-3xl">{t('home.teaserTitle')}</h2>
-                <p className="mt-2.5 max-w-2xl text-sm text-[var(--text-muted)] sm:text-base">
-                  {t('home.teaserBody')}
-                </p>
+                <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">{t('home.teaserTitle')}</h2>
+                <p className="mt-2.5 text-sm text-[var(--text-muted)]">{t('home.teaserBody')}</p>
               </div>
-              <Link
-                to="/privacy"
-                className="accent-gradient inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-slate-950"
-              >
-                <span>{t('home.teaserCta')}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </Card>
+              <div className="mt-6">
+                <Link
+                  to="/privacy"
+                  className="accent-gradient inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
+                >
+                  <span>{t('home.teaserCta')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </Card>
+
+            <Card gradient className="flex min-w-0 flex-col justify-between p-6 sm:p-8">
+              <div>
+                <Badge tone="accent" className="mb-3">
+                  <Fingerprint className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('home.fpTeaserBadge')}</span>
+                </Badge>
+                <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">
+                  {t('home.fpTeaserTitle')}
+                </h2>
+                <p className="mt-2.5 text-sm text-[var(--text-muted)]">{t('home.fpTeaserBody')}</p>
+              </div>
+              <div className="mt-6">
+                <Link
+                  to="/fingerprint"
+                  className="accent-gradient inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
+                >
+                  <span>{t('home.fpTeaserCta')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </Card>
+          </div>
         </RevealBlock>
       </section>
 
