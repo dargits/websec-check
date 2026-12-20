@@ -146,3 +146,24 @@ curl -sf http://127.0.0.1:3001/healthz
 - **Disk full on 20 GB volume:** Run `docker system prune -af` — Playwright images are ~1.5 GB each; `deploy.yml` prunes old images automatically before pulling.
 - **`Not authorized to perform sts:AssumeRoleWithWebIdentity`:** Check that the IAM trust policy `token.actions.githubusercontent.com:sub` matches the exact `sub` claim emitted by GitHub Actions — newer repositories use the immutable ID-based format `repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production` rather than `repo:<owner>/<repo>:environment:production`. Also verify `aud` is `sts.amazonaws.com`, the `deploy` job has `environment: production` + `id-token: write`, and `AWS_DEPLOY_ROLE_ARN` points to the right role ARN.
 - **`/api/ip` shows `127.0.0.1` or `172.18.0.1`:** Verify `proxy_set_header X-Forwarded-For $remote_addr;` is present in `/etc/nginx/sites-available/websec`, `TRUST_PROXY=loopback, uniquelocal` is set (default), and the container port is bound to `127.0.0.1:3001` on the host so only Nginx can reach it over the Docker bridge.
+
+---
+
+## 7. SEO (Post-Deploy)
+
+After deploying to `https://websec.shyit.id.vn`, complete these one-time manual verification steps:
+
+1. **Verify prerendered HTML & HTTP status codes (without JavaScript):**
+   ```bash
+   curl -sI https://websec.shyit.id.vn/ | grep -iE 'HTTP|location|vary'        # 302 + Vary: Accept-Language, Cookie
+   curl -sI https://websec.shyit.id.vn/privacy | grep -iE 'HTTP|location'     # 301 -> /vi/privacy or /en/privacy
+   curl -sI https://websec.shyit.id.vn/en/about/ | grep -iE 'HTTP|location'   # 301 -> /en/about
+   curl -sI https://websec.shyit.id.vn/en/xyz | grep -iE 'HTTP|x-robots-tag'  # 404 + noindex, nofollow
+   curl -s https://websec.shyit.id.vn/en/about | grep -o '<h1[^>]*>[^<]*</h1>'
+   ```
+2. **Google Search Console:**
+   - Add the domain property `websec.shyit.id.vn` and verify ownership via the DNS `TXT` record at your DNS provider.
+   - Submit `https://websec.shyit.id.vn/sitemap.xml` under **Indexing → Sitemaps**.
+   - Use **URL Inspection** on `/vi`, `/en`, `/vi/privacy`, `/en/privacy`, `/vi/fingerprint`, `/en/fingerprint` to confirm Google sees the prerendered HTML, canonical, `hreflang`, and JSON-LD (`WebApplication`, `FAQPage`, `BreadcrumbList`).
+3. **Social link-preview debuggers:**
+   - Test `https://websec.shyit.id.vn/vi` and `https://websec.shyit.id.vn/en` (plus `/privacy` and `/fingerprint`) with the Open Graph / Facebook Sharing Debugger, LinkedIn Post Inspector, and X/Twitter Card Validator to verify the `1200×630` `/og/*.png` cards render cleanly.

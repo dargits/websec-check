@@ -35,8 +35,7 @@ export function savePreferredLocale(locale: Locale): void {
     // ignore storage errors
   }
   try {
-    const secure =
-      typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+    const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${LANG_COOKIE_NAME}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   } catch {
     // ignore cookie errors

@@ -63,11 +63,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    getClientThemeSnapshot,
-    getServerThemeSnapshot,
-  );
+  const theme = useSyncExternalStore(subscribeTheme, getClientThemeSnapshot, getServerThemeSnapshot);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

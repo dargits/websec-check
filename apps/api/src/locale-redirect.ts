@@ -137,8 +137,6 @@ export function resolveServerRoute(
   // 6. Unknown routes -> real HTTP 404 with localized 404 page
   const prefixMatch = LOCALE_PREFIX_RE.exec(pathname);
   const locale: SupportedLocale =
-    prefixMatch && (prefixMatch[1] === 'vi' || prefixMatch[1] === 'en')
-      ? prefixMatch[1]
-      : preferred;
+    prefixMatch && (prefixMatch[1] === 'vi' || prefixMatch[1] === 'en') ? prefixMatch[1] : preferred;
   return { kind: 'not-found', locale };
 }

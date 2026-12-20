@@ -125,11 +125,7 @@ const OG_CARDS = [
 ];
 
 function escapeHtml(s) {
-  return s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+  return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
 function renderIconHtml(size) {
@@ -158,9 +154,7 @@ function renderIconHtml(size) {
 }
 
 function renderOgHtml(card) {
-  const pillsHtml = card.pills
-    .map((p) => `<span class="pill">${escapeHtml(p)}</span>`)
-    .join('');
+  const pillsHtml = card.pills.map((p) => `<span class="pill">${escapeHtml(p)}</span>`).join('');
   return `<!doctype html>
 <html lang="${card.lang.toLowerCase()}">
 <head>

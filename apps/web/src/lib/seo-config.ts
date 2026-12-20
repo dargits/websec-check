@@ -6,12 +6,13 @@ export const SITE_ORIGIN = 'https://websec.shyit.id.vn';
 
 export type PageKey = 'home' | 'privacy' | 'about' | 'fingerprint' | 'result' | 'notFound';
 
-export const INDEXABLE_PAGES: readonly { key: 'home' | 'privacy' | 'about' | 'fingerprint'; path: string }[] = [
-  { key: 'home', path: '' },
-  { key: 'privacy', path: '/privacy' },
-  { key: 'about', path: '/about' },
-  { key: 'fingerprint', path: '/fingerprint' },
-];
+export const INDEXABLE_PAGES: readonly { key: 'home' | 'privacy' | 'about' | 'fingerprint'; path: string }[] =
+  [
+    { key: 'home', path: '' },
+    { key: 'privacy', path: '/privacy' },
+    { key: 'about', path: '/about' },
+    { key: 'fingerprint', path: '/fingerprint' },
+  ];
 
 export interface SeoEntry {
   /** Unique, <= 60 chars */
@@ -77,8 +78,7 @@ export const SEO_CONFIG: Record<Locale, Record<PageKey, SeoEntry>> = {
       description:
         'Báo cáo chi tiết điểm bảo mật website A–F gồm HTTPS, header bảo mật, cookie, mixed content và hướng dẫn khắc phục cho Nginx, Apache và Express.',
       ogTitle: 'Kết quả quét bảo mật website | WebSec Check',
-      ogDescription:
-        'Báo cáo điểm bảo mật website A–F với giải thích dễ hiểu và hướng dẫn sửa cấu hình.',
+      ogDescription: 'Báo cáo điểm bảo mật website A–F với giải thích dễ hiểu và hướng dẫn sửa cấu hình.',
       ogImage: '/og/home-vi.png',
       ogImageAlt: 'WebSec Check — Báo cáo kết quả quét bảo mật',
       robots: 'noindex, nofollow',
@@ -191,7 +191,11 @@ export interface HeadMetadata {
   jsonLd: Record<string, unknown>[];
 }
 
-export function buildJsonLd(pageKey: PageKey, locale: Locale, origin = SITE_ORIGIN): Record<string, unknown>[] {
+export function buildJsonLd(
+  pageKey: PageKey,
+  locale: Locale,
+  origin = SITE_ORIGIN,
+): Record<string, unknown>[] {
   const entry = SEO_CONFIG[locale][pageKey];
   const author = {
     '@type': 'Person',
@@ -264,11 +268,7 @@ export function buildJsonLd(pageKey: PageKey, locale: Locale, origin = SITE_ORIG
   return [];
 }
 
-export function buildHeadMetadata(
-  strippedPath: string,
-  locale: Locale,
-  origin = SITE_ORIGIN,
-): HeadMetadata {
+export function buildHeadMetadata(strippedPath: string, locale: Locale, origin = SITE_ORIGIN): HeadMetadata {
   const clean = strippedPath.replace(/\/+$/, '') || '/';
   const suffix = clean === '/' ? '' : clean;
   const pageKey = pageKeyFromStrippedPath(clean);

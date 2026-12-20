@@ -98,8 +98,9 @@ async function main() {
   const template = await fs.readFile(templatePath, 'utf8');
 
   const ssrEntryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href;
-  const { render, buildHeadMetadata, buildSitemapXml, INDEXABLE_PAGES, SITE_ORIGIN } =
-    await import(ssrEntryUrl);
+  const { render, buildHeadMetadata, buildSitemapXml, INDEXABLE_PAGES, SITE_ORIGIN } = await import(
+    ssrEntryUrl
+  );
 
   const fontPreloadLinks = await findInterPreloadLinks();
 
@@ -119,12 +120,7 @@ async function main() {
 
     // 2. Prerender localized 404 pages
     const notFoundMeta = buildHeadMetadata('/404', locale, SITE_ORIGIN);
-    const notFoundHtml = applyTemplate(
-      template,
-      notFoundMeta,
-      render(`/${locale}/404`),
-      fontPreloadLinks,
-    );
+    const notFoundHtml = applyTemplate(template, notFoundMeta, render(`/${locale}/404`), fontPreloadLinks);
     await fs.writeFile(path.join(distDir, locale, '404.html'), notFoundHtml, 'utf8');
   }
 

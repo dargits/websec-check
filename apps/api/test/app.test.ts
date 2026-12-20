@@ -70,8 +70,14 @@ describe('app', () => {
     fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><title>SPA</title>');
     fs.mkdirSync(path.join(tmpDist, 'vi', 'about'), { recursive: true });
     fs.mkdirSync(path.join(tmpDist, 'en', 'about'), { recursive: true });
-    fs.writeFileSync(path.join(tmpDist, 'vi', 'about', 'index.html'), '<!doctype html><title>VI About</title>');
-    fs.writeFileSync(path.join(tmpDist, 'en', 'about', 'index.html'), '<!doctype html><title>EN About</title>');
+    fs.writeFileSync(
+      path.join(tmpDist, 'vi', 'about', 'index.html'),
+      '<!doctype html><title>VI About</title>',
+    );
+    fs.writeFileSync(
+      path.join(tmpDist, 'en', 'about', 'index.html'),
+      '<!doctype html><title>EN About</title>',
+    );
     fs.writeFileSync(path.join(tmpDist, 'en', '404.html'), '<!doctype html><title>EN 404</title>');
     try {
       const app = createApp({
