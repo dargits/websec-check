@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+**/dist
+coverage
+playwright-report
+test-results
+.git
+.github
+.env
+.env.*
+!.env.example
+data/geoip
+e2e
+docs
+*.log
