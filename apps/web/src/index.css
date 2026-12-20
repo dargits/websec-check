@@ -1,8 +1,173 @@
 @import 'tailwindcss';
 
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --surface: #111831;
+  --surface-2: #18213f;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #e6e9f5;
+  --text-muted: #9aa3c0;
+  --accent-from: #22d3ee;
+  --accent-to: #6366f1;
+  --grade-a: #22c55e;
+  --grade-b: #84cc16;
+  --grade-c: #eab308;
+  --grade-d: #f97316;
+  --grade-f: #ef4444;
+  --sev-high: #ef4444;
+  --sev-medium: #f97316;
+  --sev-low: #eab308;
+  --sev-info: #60a5fa;
+  --code-bg: #070b17;
+  --dot-color: rgba(148, 163, 184, 0.14);
+  --glow-cyan: rgba(34, 211, 238, 0.16);
+  --glow-indigo: rgba(99, 102, 241, 0.18);
+  --badge-pass-text: #4ade80;
+  --badge-warn-text: #fcd34d;
+  --badge-fail-text: #fb7185;
+  --badge-info-text: #7dd3fc;
+  --badge-accent-text: #67e8f9;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f8fc;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --border: #e3e7f0;
+  --border-strong: #cbd3e3;
+  --text: #0f172a;
+  --text-muted: #55607a;
+  --accent-from: #0891b2;
+  --accent-to: #4f46e5;
+  --grade-a: #15803d;
+  --grade-b: #4d7c0f;
+  --grade-c: #a16207;
+  --grade-d: #c2410c;
+  --grade-f: #dc2626;
+  --sev-high: #dc2626;
+  --sev-medium: #c2410c;
+  --sev-low: #a16207;
+  --sev-info: #2563eb;
+  --code-bg: #0f172a;
+  --dot-color: rgba(15, 23, 42, 0.08);
+  --glow-cyan: rgba(34, 211, 238, 0.12);
+  --glow-indigo: rgba(99, 102, 241, 0.1);
+  --badge-pass-text: #166534;
+  --badge-warn-text: #92400e;
+  --badge-fail-text: #9f1239;
+  --badge-info-text: #1e40af;
+  --badge-accent-text: #0e7490;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -18px rgba(15, 23, 42, 0.18);
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+  }
+
   :focus-visible {
-    outline: 3px solid #0f766e;
+    outline: 2px solid var(--accent-from);
     outline-offset: 2px;
+  }
+}
+
+/* Subtle hero backdrop: radial glow + faint dot grid (pure CSS, zero external assets) */
+.hero-backdrop {
+  background-image:
+    radial-gradient(60% 50% at 20% 10%, var(--glow-cyan), transparent 70%),
+    radial-gradient(50% 45% at 85% 15%, var(--glow-indigo), transparent 70%),
+    radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+}
+
+.accent-gradient {
+  background-image: linear-gradient(135deg, #22d3ee 0%, #6366f1 100%);
+}
+
+.accent-text {
+  background-image: linear-gradient(135deg, var(--accent-from) 0%, var(--accent-to) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.gradient-border {
+  position: relative;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(135deg, rgba(34, 211, 238, 0.65), rgba(99, 102, 241, 0.65)) border-box;
+  border: 1px solid transparent;
+}
+
+@media (min-width: 1024px) {
+  .mock-float {
+    transform: perspective(1100px) rotateY(-4deg) rotateX(2deg);
+    transition: transform 300ms ease;
+  }
+
+  .mock-float:hover {
+    transform: perspective(1100px) rotateY(0deg) rotateX(0deg);
+  }
+}
+
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: 289;
+  }
+}
+
+.grade-ring-arc {
+  animation: ring-fill 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .mock-float,
+  .mock-float:hover {
+    transform: none;
+    transition: none;
+  }
+  .grade-ring-arc {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
