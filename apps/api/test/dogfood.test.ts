@@ -1,5 +1,7 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
+import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateSelfSignedCert } from './self-signed.js';
@@ -8,7 +10,7 @@ import { BrowserPool } from '../src/scanner/browser.js';
 import { collectEvidence } from '../src/scanner/collect.js';
 import { scoreEvidence } from '../src/scanner/scoring.js';
 import { createApp, policyFromConfig } from '../src/server.js';
-import { silentLogger, testConfig } from './helpers.js';
+import { assertChromiumInstalled, silentLogger, testConfig } from './helpers.js';
 
 describe('dogfooding: WebSec Check scores A on its own scanner (§8, M7)', () => {
   let httpsServer: https.Server;
@@ -16,10 +18,26 @@ describe('dogfooding: WebSec Check scores A on its own scanner (§8, M7)', () =>
   let httpsPort: number;
   let redirectPort: number;
   let pool: BrowserPool;
+  let tempDistDir: string | null = null;
 
   beforeAll(async () => {
+    assertChromiumInstalled();
+
+    const realDist = path.resolve(process.cwd(), 'apps/web/dist');
+    let webDistDir = realDist;
+    if (!fs.existsSync(path.join(realDist, 'index.html'))) {
+      // When unit tests run before `npm run build` (e.g. in CI), serve a minimal
+      // placeholder index.html so the SPA route returns 200 with all security headers.
+      tempDistDir = fs.mkdtempSync(path.join(os.tmpdir(), 'websec-dogfood-'));
+      fs.writeFileSync(
+        path.join(tempDistDir, 'index.html'),
+        '<!doctype html><html lang="vi"><head><title>WebSec Check</title></head><body>OK</body></html>',
+      );
+      webDistDir = tempDistDir;
+    }
+
     const appConfig = testConfig({
-      WEB_DIST_DIR: path.resolve(process.cwd(), 'apps/web/dist'),
+      WEB_DIST_DIR: webDistDir,
     });
     const app = createApp({
       config: appConfig,
@@ -44,6 +62,7 @@ describe('dogfooding: WebSec Check scores A on its own scanner (§8, M7)', () =>
     if (pool) await pool.close();
     await new Promise<void>((r) => httpsServer.close(() => r()));
     await new Promise<void>((r) => redirectServer.close(() => r()));
+    if (tempDistDir) fs.rmSync(tempDistDir, { recursive: true, force: true });
   });
 
   it('scores Grade A (100/100) with zero console errors when served over HTTPS + HTTP redirect', async () => {

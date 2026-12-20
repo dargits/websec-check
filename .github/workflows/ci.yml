@@ -36,20 +36,17 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Build shared types
-        run: npm run build -w @websec/shared
-
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Unit and integration tests
         run: npm test
 
       - name: Build
         run: npm run build
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
 
       - name: E2E tests
         run: npm run test:e2e
