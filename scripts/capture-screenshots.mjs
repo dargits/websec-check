@@ -112,6 +112,7 @@ try {
           }
           close() {}
         }
+        window.localStorage.setItem('websec-lang', 'vi');
         window.RTCPeerConnection = FakeRTCPeerConnection;
       }, theme);
 
@@ -124,10 +125,18 @@ try {
         if (target.name === 'privacy') {
           await page.getByTestId('privacy-verdict').waitFor({ state: 'visible', timeout: 15_000 });
         }
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(550);
         const file = path.join(OUT_DIR, `${target.name}-${theme}-${vp.label}.png`);
         await page.screenshot({ path: file, fullPage: false });
         console.log(`Captured ${path.relative(process.cwd(), file)}`);
+      }
+      if (vp.label === '1280') {
+        await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+        await page.getByRole('button', { name: 'EN', exact: true }).click();
+        await page.waitForTimeout(450);
+        const enFile = path.join(OUT_DIR, `home-en-${theme}-1280.png`);
+        await page.screenshot({ path: enFile, fullPage: false });
+        console.log(`Captured ${path.relative(process.cwd(), enFile)}`);
       }
       await ctx.close();
     }

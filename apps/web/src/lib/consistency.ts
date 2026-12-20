@@ -1,9 +1,13 @@
 import { getTimezonesForCountry } from 'countries-and-timezones';
 
+export type TimezoneCheckKind = 'no_country' | 'no_list' | 'match' | 'mismatch';
+
 export interface TimezoneCheckResult {
   browserTimezone: string;
   countryTimezones: string[];
   status: 'ok' | 'warn' | 'info';
+  kind: TimezoneCheckKind;
+  countryLabel: string;
   message: string;
 }
 
@@ -22,11 +26,14 @@ export function checkTimezoneConsistency(
   countryCode: string | null,
   countryName: string | null,
 ): TimezoneCheckResult {
+  const countryLabel = countryName ?? countryCode ?? '';
   if (!countryCode) {
     return {
       browserTimezone,
       countryTimezones: [],
       status: 'info',
+      kind: 'no_country',
+      countryLabel,
       message: 'Không có dữ liệu quốc gia từ IP để đối chiếu múi giờ.',
     };
   }
@@ -38,7 +45,9 @@ export function checkTimezoneConsistency(
       browserTimezone,
       countryTimezones: [],
       status: 'info',
-      message: `Chưa có danh sách múi giờ cho quốc gia ${countryName ?? countryCode}.`,
+      kind: 'no_list',
+      countryLabel,
+      message: `Chưa có danh sách múi giờ cho quốc gia ${countryLabel}.`,
     };
   }
 
@@ -48,7 +57,9 @@ export function checkTimezoneConsistency(
       browserTimezone,
       countryTimezones: names,
       status: 'ok',
-      message: `Múi giờ trình duyệt (${browserTimezone}) khớp với quốc gia của IP (${countryName ?? countryCode}).`,
+      kind: 'match',
+      countryLabel,
+      message: `Múi giờ trình duyệt (${browserTimezone}) khớp với quốc gia của IP (${countryLabel}).`,
     };
   }
 
@@ -56,6 +67,8 @@ export function checkTimezoneConsistency(
     browserTimezone,
     countryTimezones: names,
     status: 'warn',
-    message: `Múi giờ trình duyệt (${browserTimezone}) không khớp với quốc gia của IP (${countryName ?? countryCode}). Nếu bạn đang dùng VPN, website có thể nhận ra sự chênh lệch này.`,
+    kind: 'mismatch',
+    countryLabel,
+    message: `Múi giờ trình duyệt (${browserTimezone}) không khớp với quốc gia của IP (${countryLabel}). Nếu bạn đang dùng VPN, website có thể nhận ra sự chênh lệch này.`,
   };
 }

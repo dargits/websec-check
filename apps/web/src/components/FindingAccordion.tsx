@@ -1,53 +1,50 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Info, XCircle } from 'lucide-react';
-import {
-  GROUP_LABELS_VI,
-  type Finding,
-  type FindingFix,
-  type FindingGroup,
-  type FindingStatus,
-} from '@websec/shared';
+import type { Finding, FindingFix, FindingGroup, FindingStatus } from '@websec/shared';
+import { useI18n } from '../i18n/context';
 import { SeverityBadge } from './ui/Badge';
 import { Card } from './ui/Card';
 import { CodeBlock } from './ui/CodeBlock';
 
 type FixTab = 'nginx' | 'apache' | 'express' | 'note';
 
-const TAB_LABELS: Record<FixTab, string> = {
-  nginx: 'Nginx',
-  apache: 'Apache',
-  express: 'Express',
-  note: 'Lưu ý',
-};
-
 const GROUPS: readonly FindingGroup[] = ['https', 'headers', 'cookies', 'content', 'disclosure'];
 
 function StatusIcon({ status }: { status: FindingStatus }) {
+  const { t } = useI18n();
   if (status === 'pass') {
-    return <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" aria-label="Đạt" />;
+    return <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" aria-label={t('status.pass')} />;
   }
   if (status === 'warn') {
-    return <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" aria-label="Cảnh báo" />;
+    return <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" aria-label={t('status.warn')} />;
   }
   if (status === 'fail') {
-    return <XCircle className="h-5 w-5 shrink-0 text-rose-400" aria-label="Lỗi" />;
+    return <XCircle className="h-5 w-5 shrink-0 text-rose-400" aria-label={t('status.fail')} />;
   }
-  return <Info className="h-5 w-5 shrink-0 text-sky-400" aria-label="Thông tin" />;
+  return <Info className="h-5 w-5 shrink-0 text-sky-400" aria-label={t('status.info')} />;
 }
 
 function FixPanel({ fix }: { fix: FindingFix }) {
+  const { t } = useI18n();
   const tabs = (['nginx', 'apache', 'express', 'note'] as const).filter((k) => Boolean(fix[k]));
   const [active, setActive] = useState<FixTab>(tabs[0] ?? 'note');
 
   if (tabs.length === 0) return null;
   const content = fix[active] ?? '';
 
+  const tabLabel = (tab: FixTab) => {
+    if (tab === 'nginx') return 'Nginx';
+    if (tab === 'apache') return 'Apache';
+    if (tab === 'express') return 'Express';
+    return t('result.fixTabNote');
+  };
+
   return (
     <div className="mt-4 space-y-2.5">
       <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-        Cách khắc phục
+        {t('result.fixHeading')}
       </div>
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Chọn cấu hình khắc phục">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('result.fixTabsAria')}>
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -61,7 +58,7 @@ function FixPanel({ fix }: { fix: FindingFix }) {
                 : 'border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
-            {TAB_LABELS[tab]}
+            {tabLabel(tab)}
           </button>
         ))}
       </div>
@@ -70,14 +67,16 @@ function FixPanel({ fix }: { fix: FindingFix }) {
           {content}
         </p>
       ) : (
-        <CodeBlock code={content} language={TAB_LABELS[active]} />
+        <CodeBlock code={content} language={tabLabel(active)} />
       )}
     </div>
   );
 }
 
 function FindingRow({ finding }: { finding: Finding }) {
+  const { t, localizeFinding } = useI18n();
   const [open, setOpen] = useState(finding.status === 'fail' || finding.status === 'warn');
+  const localized = localizeFinding(finding);
 
   return (
     <Card data-testid={`finding-${finding.id}`} className="overflow-hidden">
@@ -90,9 +89,9 @@ function FindingRow({ finding }: { finding: Finding }) {
         <div className="flex min-w-0 items-start gap-3 sm:items-center">
           <StatusIcon status={finding.status} />
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-[var(--text)]">{finding.title}</div>
+            <div className="text-sm font-semibold text-[var(--text)]">{localized.title}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-              <span>{GROUP_LABELS_VI[finding.group]}</span>
+              <span>{t(`group.${finding.group}`)}</span>
               <span aria-hidden="true">·</span>
               <SeverityBadge severity={finding.severity} />
             </div>
@@ -105,40 +104,45 @@ function FindingRow({ finding }: { finding: Finding }) {
             </span>
           )}
           <ChevronDown
-            className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-200 ${
+              open ? 'rotate-180' : ''
+            }`}
             aria-hidden="true"
           />
         </div>
       </button>
 
-      {open && (
-        <div className="border-t border-[var(--border)] px-4 py-4 text-sm">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Vì sao quan trọng
-            </div>
-            <p className="mt-1.5 leading-relaxed text-[var(--text)]">{finding.why}</p>
-          </div>
-
-          {finding.evidence && (
-            <div className="mt-4">
+      <div className="accordion-panel" data-open={open ? 'true' : 'false'}>
+        <div className="accordion-inner">
+          <div className="border-t border-[var(--border)] px-4 py-4 text-sm">
+            <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Giá trị ghi nhận
+                {t('result.whyHeading')}
               </div>
-              <code className="mt-1.5 block max-w-full overflow-x-auto break-all rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text)]">
-                {finding.evidence}
-              </code>
+              <p className="mt-1.5 leading-relaxed text-[var(--text)]">{localized.why}</p>
             </div>
-          )}
 
-          {finding.fix && <FixPanel fix={finding.fix} />}
+            {finding.evidence && (
+              <div className="mt-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t('result.evidenceHeading')}
+                </div>
+                <code className="mt-1.5 block max-w-full overflow-x-auto break-all rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text)]">
+                  {finding.evidence}
+                </code>
+              </div>
+            )}
+
+            {localized.fix && <FixPanel fix={localized.fix} />}
+          </div>
         </div>
-      )}
+      </div>
     </Card>
   );
 }
 
 export function FindingAccordion({ findings }: { findings: Finding[] }) {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState<'all' | FindingStatus>('all');
   const [groupFilter, setGroupFilter] = useState<'all' | FindingGroup>('all');
 
@@ -157,20 +161,23 @@ export function FindingAccordion({ findings }: { findings: Finding[] }) {
   });
 
   const statusChips: readonly { key: 'all' | FindingStatus; label: string }[] = [
-    { key: 'all', label: `Tất cả (${counts.all})` },
-    { key: 'fail', label: `Lỗi (${counts.fail})` },
-    { key: 'warn', label: `Cảnh báo (${counts.warn})` },
-    { key: 'pass', label: `Đạt (${counts.pass})` },
-    { key: 'info', label: `Thông tin (${counts.info})` },
+    { key: 'all', label: t('result.filterAll', { count: counts.all }) },
+    { key: 'fail', label: t('result.filterFail', { count: counts.fail }) },
+    { key: 'warn', label: t('result.filterWarn', { count: counts.warn }) },
+    { key: 'pass', label: t('result.filterPass', { count: counts.pass }) },
+    { key: 'info', label: t('result.filterInfo', { count: counts.info }) },
   ];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold text-[var(--text)]">Chi tiết hạng mục kiểm tra</h2>
+        <h2 className="text-lg font-bold text-[var(--text)]">{t('result.findingsHeading')}</h2>
 
-        {/* Status filter chips — horizontally scrollable on mobile */}
-        <div role="group" aria-label="Lọc theo trạng thái" className="flex gap-1.5 overflow-x-auto pb-1">
+        <div
+          role="group"
+          aria-label={t('result.filterStatusAria')}
+          className="flex gap-1.5 overflow-x-auto pb-1"
+        >
           {statusChips.map((chip) => (
             <button
               key={chip.key}
@@ -188,10 +195,9 @@ export function FindingAccordion({ findings }: { findings: Finding[] }) {
           ))}
         </div>
 
-        {/* Group filter tabs */}
         <div
           role="tablist"
-          aria-label="Lọc theo nhóm"
+          aria-label={t('result.filterGroupAria')}
           className="flex gap-1 overflow-x-auto border-b border-[var(--border)] pb-2"
         >
           <button
@@ -205,7 +211,7 @@ export function FindingAccordion({ findings }: { findings: Finding[] }) {
                 : 'text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
-            Tất cả nhóm
+            {t('result.allGroups')}
           </button>
           {GROUPS.map((g) => (
             <button
@@ -220,16 +226,14 @@ export function FindingAccordion({ findings }: { findings: Finding[] }) {
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              {GROUP_LABELS_VI[g]}
+              {t(`group.${g}`)}
             </button>
           ))}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <Card className="p-6 text-center text-sm text-[var(--text-muted)]">
-          Không có hạng mục nào khớp bộ lọc đang chọn.
-        </Card>
+        <Card className="p-6 text-center text-sm text-[var(--text-muted)]">{t('result.emptyFilter')}</Card>
       ) : (
         <div className="space-y-3">
           {filtered.map((finding) => (

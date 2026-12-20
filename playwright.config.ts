@@ -8,6 +8,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:3101',
+    locale: 'vi-VN',
     trace: 'retain-on-failure',
   },
   webServer: [

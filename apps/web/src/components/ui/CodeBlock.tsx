@@ -1,24 +1,18 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { useI18n } from '../../i18n/context';
 import { useToast } from './Toast';
 
-export function CodeBlock({
-  code,
-  language,
-  copyLabel = 'Sao chép',
-}: {
-  code: string;
-  language?: string;
-  copyLabel?: string;
-}) {
+export function CodeBlock({ code, language }: { code: string; language?: string }) {
   const [copied, setCopied] = useState(false);
   const { showToast } = useToast();
+  const { t } = useI18n();
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      showToast('Đã sao chép vào bộ nhớ tạm');
+      showToast(t('common.copiedToast'));
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard may be unavailable in insecure contexts
@@ -32,17 +26,17 @@ export function CodeBlock({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-white/10"
+          className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-              <span>Đã sao chép</span>
+              <Check className="check-pop h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              <span>{t('common.copied')}</span>
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{copyLabel}</span>
+              <span>{t('common.copy')}</span>
             </>
           )}
         </button>

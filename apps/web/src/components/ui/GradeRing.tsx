@@ -1,11 +1,12 @@
 import type { Grade } from '@websec/shared';
+import { useI18n } from '../../i18n/context';
 
-const GRADE_META: Record<Grade, { colorVar: string; label: string }> = {
-  A: { colorVar: 'var(--grade-a)', label: 'Rất tốt' },
-  B: { colorVar: 'var(--grade-b)', label: 'Khá tốt' },
-  C: { colorVar: 'var(--grade-c)', label: 'Trung bình' },
-  D: { colorVar: 'var(--grade-d)', label: 'Yếu' },
-  F: { colorVar: 'var(--grade-f)', label: 'Cần khắc phục gấp' },
+const GRADE_COLOR: Record<Grade, string> = {
+  A: 'var(--grade-a)',
+  B: 'var(--grade-b)',
+  C: 'var(--grade-c)',
+  D: 'var(--grade-d)',
+  F: 'var(--grade-f)',
 };
 
 const RADIUS = 46;
@@ -24,15 +25,15 @@ export function GradeRing({
   showLabel?: boolean;
   decorative?: boolean;
 }) {
+  const { t } = useI18n();
   const clamped = Math.max(0, Math.min(100, score));
   const offset = CIRCUMFERENCE * (1 - clamped / 100);
-  const meta = GRADE_META[grade];
 
   return (
     <div className="flex flex-col items-center">
       <div
         className="relative inline-flex items-center justify-center"
-        aria-label={decorative ? undefined : `Xếp hạng ${grade}, ${score} trên 100 điểm`}
+        aria-label={decorative ? undefined : t('grade.aria', { grade, score })}
         role={decorative ? undefined : 'img'}
       >
         <svg width={size} height={size} viewBox="0 0 112 112" aria-hidden="true" className="-rotate-90">
@@ -42,7 +43,7 @@ export function GradeRing({
             cy="56"
             r={RADIUS}
             fill="none"
-            stroke={meta.colorVar}
+            stroke={GRADE_COLOR[grade]}
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={CIRCUMFERENCE.toFixed(1)}
@@ -62,7 +63,9 @@ export function GradeRing({
           </span>
         </div>
       </div>
-      {showLabel && <span className="mt-2 text-sm font-semibold text-[var(--text)]">{meta.label}</span>}
+      {showLabel && (
+        <span className="mt-2 text-sm font-semibold text-[var(--text)]">{t(`grade.${grade}`)}</span>
+      )}
     </div>
   );
 }
