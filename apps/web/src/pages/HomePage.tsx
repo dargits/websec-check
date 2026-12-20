@@ -41,7 +41,7 @@ function RevealBlock({ children, className = '' }: { children: React.ReactNode; 
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { t, dict, localizeError } = useI18n();
+  const { t, dict, localePath, localizeError } = useI18n();
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [retryCountdown, setRetryCountdown] = useState<number>(0);
@@ -75,7 +75,7 @@ export function HomePage() {
     setSubmitting(true);
     try {
       const created = await createScan(url.trim());
-      navigate(`/r/${created.id}`);
+      navigate(localePath(`/r/${created.id}`));
     } catch (err: unknown) {
       if (err instanceof ApiRequestError) {
         setError(localizeError(err.code, err.message));
@@ -198,7 +198,7 @@ export function HomePage() {
 
               <div className="animate-fade-up stagger-4 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
                 <Link
-                  to="/privacy"
+                  to={localePath('/privacy')}
                   className="inline-flex min-h-[44px] items-center gap-1.5 text-[var(--badge-accent-text)] hover:underline"
                 >
                   <span>{t('home.linkPrivacy')}</span>
@@ -297,7 +297,7 @@ export function HomePage() {
               </div>
               <div className="mt-6">
                 <Link
-                  to="/privacy"
+                  to={localePath('/privacy')}
                   className="accent-gradient inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
                 >
                   <span>{t('home.teaserCta')}</span>
@@ -319,7 +319,7 @@ export function HomePage() {
               </div>
               <div className="mt-6">
                 <Link
-                  to="/fingerprint"
+                  to={localePath('/fingerprint')}
                   className="accent-gradient inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
                 >
                   <span>{t('home.fpTeaserCta')}</span>
@@ -358,7 +358,7 @@ export function HomePage() {
           </div>
           <div className="mt-6">
             <Link
-              to="/about"
+              to={localePath('/about')}
               className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[var(--badge-accent-text)] hover:underline"
             >
               <span>{t('home.secLink')}</span>
@@ -416,7 +416,7 @@ export function HomePage() {
                 {t('home.ctaPrimary')}
               </Button>
               <Link
-                to="/privacy"
+                to={localePath('/privacy')}
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)] px-6 py-3 text-sm font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
               >
                 {t('home.ctaSecondary')}

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import { useI18n } from '../i18n/context';
+import { stripLocalePrefix } from '../i18n/routing';
+import { useRouteSeo } from '../lib/seo';
 import { useTheme } from '../lib/theme';
+import { BackToTop } from './BackToTop';
 import { Button } from './ui/Button';
 import { Logo } from './ui/Logo';
 
@@ -52,18 +55,29 @@ function LanguageSwitcher() {
 
 export function Layout() {
   const { theme, toggleTheme } = useTheme();
-  const { t } = useI18n();
+  const { t, localePath } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const navType = useNavigationType();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  useRouteSeo();
+
+  // Scroll to top on new-page navigation; preserve scroll on browser back/forward (POP)
+  // and on language switches (`state.preserveScroll`).
+  useEffect(() => {
+    const state = location.state as { preserveScroll?: boolean } | null;
+    if (navType === 'POP' || state?.preserveScroll || location.hash) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.hash, location.pathname, location.state, navType]);
+
   const navItems = [
-    { to: '/', label: t('nav.scan'), end: true },
-    { to: '/privacy', label: t('nav.privacy'), end: false },
-    { to: '/fingerprint', label: t('nav.fingerprint'), end: false },
-    { to: '/about', label: t('nav.about'), end: false },
+    { to: localePath('/'), label: t('nav.scan'), end: true },
+    { to: localePath('/privacy'), label: t('nav.privacy'), end: false },
+    { to: localePath('/fingerprint'), label: t('nav.fingerprint'), end: false },
+    { to: localePath('/about'), label: t('nav.about'), end: false },
   ];
 
   // Close mobile menu on route change
@@ -102,14 +116,14 @@ export function Layout() {
 
   const handleScanNow = () => {
     setMenuOpen(false);
-    if (location.pathname === '/') {
+    if (stripLocalePrefix(location.pathname) === '/') {
       const input = document.getElementById('scan-url');
       if (input) {
         input.scrollIntoView({ behavior: 'smooth', block: 'center' });
         input.focus();
       }
     } else {
-      navigate('/');
+      navigate(localePath('/'));
       window.setTimeout(() => {
         const input = document.getElementById('scan-url');
         input?.focus();
@@ -129,7 +143,7 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
           <NavLink
-            to="/"
+            to={localePath('/')}
             className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold tracking-tight text-[var(--text)]"
           >
             <Logo size={28} />
@@ -262,16 +276,18 @@ export function Layout() {
         )}
       </header>
 
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
+
+      <BackToTop />
 
       <footer className="mt-16 border-t border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2">
               <Link
-                to="/"
+                to={localePath('/')}
                 className="inline-flex items-center gap-2.5 text-base font-bold text-[var(--text)]"
               >
                 <Logo size={26} />
@@ -290,17 +306,23 @@ export function Layout() {
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
-                  <Link to="/" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                  <Link to={localePath('/')} className="text-[var(--text-muted)] hover:text-[var(--text)]">
                     {t('nav.scan')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/privacy" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                  <Link
+                    to={localePath('/privacy')}
+                    className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
                     {t('nav.privacy')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/fingerprint" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                  <Link
+                    to={localePath('/fingerprint')}
+                    className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
                     {t('nav.fingerprint')}
                   </Link>
                 </li>
@@ -313,7 +335,10 @@ export function Layout() {
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
-                  <Link to="/about" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                  <Link
+                    to={localePath('/about')}
+                    className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
                     {t('footer.methodology')}
                   </Link>
                 </li>

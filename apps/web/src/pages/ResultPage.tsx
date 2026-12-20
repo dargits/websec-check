@@ -21,7 +21,7 @@ export function ResultPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { t, formatDate, formatNumber, localizeError } = useI18n();
+  const { t, localePath, formatDate, formatNumber, localizeError } = useI18n();
   const [job, setJob] = useState<ScanJob | null>(null);
   const [loadError, setLoadError] = useState<{ code?: string; message?: string } | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -103,7 +103,7 @@ export function ResultPage() {
       if (created.id === job.id) {
         showToast(t('common.cachedRescanToast'));
       } else {
-        navigate(`/r/${created.id}`);
+        navigate(localePath(`/r/${created.id}`));
       }
     } catch (err: unknown) {
       showToast(
@@ -131,7 +131,7 @@ export function ResultPage() {
           description={effectiveError}
           action={
             <Link
-              to="/"
+              to={localePath('/')}
               className="accent-gradient inline-flex min-h-[44px] items-center rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
             >
               {t('common.scanAnother')}
@@ -187,7 +187,7 @@ export function ResultPage() {
           description={`${baseMsg}${blockedNote}`}
           action={
             <Link
-              to="/"
+              to={localePath('/')}
               className="accent-gradient inline-flex min-h-[44px] items-center rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
             >
               {t('common.scanAnother')}

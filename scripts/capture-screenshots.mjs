@@ -68,10 +68,10 @@ try {
 
   browser = await chromium.launch({ headless: true, chromiumSandbox: true });
   const pagesToCapture = [
-    { name: 'home', path: '/' },
-    { name: 'result', path: `/r/${id}` },
-    { name: 'privacy', path: '/privacy' },
-    { name: 'fingerprint', path: '/fingerprint' },
+    { name: 'home', path: '/vi' },
+    { name: 'result', path: `/vi/r/${id}` },
+    { name: 'privacy', path: '/vi/privacy' },
+    { name: 'fingerprint', path: '/vi/fingerprint' },
   ];
   const viewports = [
     { label: '1280', width: 1280, height: 800 },
@@ -135,16 +135,14 @@ try {
         console.log(`Captured ${path.relative(process.cwd(), file)}`);
       }
       if (vp.label === '1280') {
-        await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-        await page.getByRole('button', { name: 'EN', exact: true }).click();
+        await page.goto(`${baseUrl}/en`, { waitUntil: 'networkidle' });
         await page.waitForTimeout(450);
         const enFile = path.join(OUT_DIR, `home-en-${theme}-1280.png`);
         await page.screenshot({ path: enFile, fullPage: false });
         console.log(`Captured ${path.relative(process.cwd(), enFile)}`);
 
-        await page.goto(`${baseUrl}/fingerprint`, { waitUntil: 'networkidle' });
+        await page.goto(`${baseUrl}/en/fingerprint`, { waitUntil: 'networkidle' });
         await page.getByTestId('fp-verdict').waitFor({ state: 'visible', timeout: 15_000 });
-        await page.getByRole('button', { name: 'EN', exact: true }).click();
         await page.waitForTimeout(450);
         const fpEnFile = path.join(OUT_DIR, `fingerprint-en-${theme}-1280.png`);
         await page.screenshot({ path: fpEnFile, fullPage: false });

@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { Layout } from './components/Layout';
 import { Skeleton } from './components/ui/Skeleton';
+import { isLocale, readPreferredLocale, resolveRedirectTarget } from './i18n/routing';
 import { AboutPage } from './pages/AboutPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -19,10 +20,28 @@ function RouteFallback() {
   );
 }
 
+/** Redirects `/` and legacy unprefixed paths to `/:preferred/...` without adding a history entry. */
+function LegacyRedirect() {
+  const { pathname, search, hash } = useLocation();
+  const preferred = readPreferredLocale();
+  const target = resolveRedirectTarget(pathname, search, hash, preferred);
+  return <Navigate to={target} replace />;
+}
+
+/** Ensures `:lang` is strictly `vi` or `en`; otherwise redirects cleanly. */
+function LocaleLayoutGuard() {
+  const { lang } = useParams<{ lang: string }>();
+  if (!isLocale(lang)) {
+    return <LegacyRedirect />;
+  }
+  return <Layout />;
+}
+
 export function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route path="/" element={<LegacyRedirect />} />
+      <Route path=":lang" element={<LocaleLayoutGuard />}>
         <Route index element={<HomePage />} />
         <Route path="r/:id" element={<ResultPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
@@ -37,6 +56,7 @@ export function App() {
         <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+      <Route path="*" element={<LegacyRedirect />} />
     </Routes>
   );
 }

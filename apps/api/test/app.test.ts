@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/server.js';
@@ -60,6 +63,32 @@ describe('app', () => {
       .send(JSON.stringify({ url: 'x'.repeat(5000) }));
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  it('serves SPA index.html for /vi/* and /en/* while returning JSON 404 for unknown /api/*', async () => {
+    const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'websec-spa-'));
+    fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><title>SPA</title>');
+    try {
+      const app = createApp({
+        config: testConfig({ WEB_DIST_DIR: tmpDist }),
+        logger: silentLogger,
+        queueStats: () => ({ size: 0, pending: 0 }),
+      });
+
+      const viAbout = await request(app).get('/vi/about');
+      expect(viAbout.status).toBe(200);
+      expect(viAbout.text).toContain('<title>SPA</title>');
+
+      const enResult = await request(app).get('/en/r/abc123456789');
+      expect(enResult.status).toBe(200);
+      expect(enResult.text).toContain('<title>SPA</title>');
+
+      const apiMiss = await request(app).get('/api/unknown');
+      expect(apiMiss.status).toBe(404);
+      expect(apiMiss.body.error.code).toBe('NOT_FOUND');
+    } finally {
+      fs.rmSync(tmpDist, { recursive: true, force: true });
+    }
   });
 
   it('rejects malformed JSON', async () => {

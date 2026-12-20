@@ -5,7 +5,7 @@ import { Logo } from '../components/ui/Logo';
 import { useI18n } from '../i18n/context';
 
 export function NotFoundPage() {
-  const { t } = useI18n();
+  const { t, localePath } = useI18n();
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6">
       <Card className="animate-fade-up mx-auto max-w-lg p-10 text-center">
@@ -17,7 +17,7 @@ export function NotFoundPage() {
         <p className="mt-2 text-sm text-[var(--text-muted)]">{t('notFound.desc')}</p>
         <div className="mt-6">
           <Link
-            to="/"
+            to={localePath('/')}
             className="accent-gradient inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
