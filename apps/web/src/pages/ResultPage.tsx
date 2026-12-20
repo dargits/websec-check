@@ -1,20 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { AlertTriangle, Download, ExternalLink, Link2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { GROUP_LABELS_VI, type ScanJob } from '@websec/shared';
 import { FindingAccordion } from '../components/FindingAccordion';
-import { GradeBadge } from '../components/GradeBadge';
 import { ScanProgress } from '../components/ScanProgress';
-import { ApiRequestError, getScan, safeHttpHref } from '../lib/api';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { EmptyState } from '../components/ui/EmptyState';
+import { GradeRing } from '../components/ui/GradeRing';
+import { ScoreBar } from '../components/ui/ScoreBar';
+import { Skeleton } from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/Toast';
+import { ApiRequestError, createScan, getScan, safeHttpHref } from '../lib/api';
 
 const POLL_INTERVAL_MS = 1500;
 const MAX_POLL_MS = 60_000;
 
 export function ResultPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
   const [job, setJob] = useState<ScanJob | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [rescanning, setRescanning] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -66,8 +75,7 @@ export function ResultPage() {
   const handleCopyShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1800);
+      showToast('Đã sao chép liên kết chia sẻ');
     } catch {
       // ignore
     }
@@ -82,55 +90,101 @@ export function ResultPage() {
     a.download = `websec-check-${job.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast('Đã tải tệp JSON kết quả');
+  };
+
+  const handleRescan = async () => {
+    if (!job?.result) return;
+    setRescanning(true);
+    try {
+      const created = await createScan(job.result.url);
+      if (created.id === job.id) {
+        showToast('Kết quả vừa được quét gần đây (đang dùng bản đệm)');
+      } else {
+        navigate(`/r/${created.id}`);
+      }
+    } catch (err: unknown) {
+      showToast(err instanceof ApiRequestError ? err.message : 'Không thể quét lại lúc này.');
+    } finally {
+      setRescanning(false);
+    }
   };
 
   const effectiveError = !id ? 'Thiếu mã kết quả quét.' : loadError;
 
   if (effectiveError) {
     return (
-      <section className="rounded-xl border border-rose-200 bg-rose-50 p-6">
-        <h1 className="text-xl font-bold text-rose-900">Không thể hiển thị kết quả</h1>
-        <p className="mt-2 text-sm text-rose-800">{effectiveError}</p>
-        <Link
-          to="/"
-          className="mt-4 inline-block rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-        >
-          Quét website khác
-        </Link>
-      </section>
+      <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
+        <EmptyState
+          icon={<AlertTriangle className="h-6 w-6 text-rose-400" aria-hidden="true" />}
+          title="Không thể hiển thị kết quả"
+          description={effectiveError}
+          action={
+            <Link
+              to="/"
+              className="accent-gradient inline-flex min-h-[44px] items-center rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
+            >
+              Quét website khác
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
-  if (!job || job.status === 'queued' || job.status === 'running') {
+  // Initial loading skeleton before first poll response arrives
+  if (!job) {
     return (
-      <section className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">Đang kiểm tra bảo mật</h1>
-        <ScanProgress status={job?.status ?? 'queued'} position={job?.position} elapsedSec={elapsedSec} />
-      </section>
+      <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+        <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+          <Card className="space-y-4 p-6">
+            <Skeleton className="mx-auto h-32 w-32 rounded-full" />
+            <Skeleton className="h-5 w-3/4 mx-auto" />
+            <Skeleton className="h-24 w-full" />
+          </Card>
+          <div className="space-y-3">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (job.status === 'queued' || job.status === 'running') {
+    return (
+      <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+        <h1 className="sr-only">Đang kiểm tra bảo mật</h1>
+        <ScanProgress status={job.status} position={job.position} elapsedSec={elapsedSec} />
+      </div>
     );
   }
 
   if (job.status === 'failed' || !job.result) {
     return (
-      <section data-testid="scan-failed" className="rounded-xl border border-rose-200 bg-rose-50 p-6">
-        <h1 className="text-xl font-bold text-rose-900">Không thể hoàn tất lượt quét</h1>
-        <p className="mt-2 text-sm text-rose-800">
-          {job.error?.message ?? 'Đã xảy ra lỗi khi tải trang web.'}
-        </p>
-        {job.blockedRequests !== undefined && job.blockedRequests > 0 && (
-          <p className="mt-2 text-sm font-medium text-amber-900">
-            Chính sách an toàn đã chặn {job.blockedRequests} yêu cầu tới địa chỉ không được phép.
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link
-            to="/"
-            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-          >
-            Quét website khác
-          </Link>
-        </div>
-      </section>
+      <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
+        <EmptyState
+          testId="scan-failed"
+          icon={<ShieldAlert className="h-6 w-6 text-rose-400" aria-hidden="true" />}
+          title="Không thể hoàn tất lượt quét"
+          description={
+            (job.error?.message ?? 'Đã xảy ra lỗi khi tải trang web.') +
+            (job.blockedRequests && job.blockedRequests > 0
+              ? ` Chính sách an toàn đã chặn ${job.blockedRequests} yêu cầu tới địa chỉ không được phép.`
+              : '')
+          }
+          action={
+            <Link
+              to="/"
+              className="accent-gradient inline-flex min-h-[44px] items-center rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-950"
+            >
+              Quét website khác
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
@@ -138,105 +192,112 @@ export function ResultPage() {
   const safeFinalHref = safeHttpHref(result.finalUrl);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <GradeBadge grade={result.grade} score={result.score} />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopyShare()}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              {copiedLink ? 'Đã sao chép liên kết ✓' : 'Sao chép liên kết'}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadJson}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Tải JSON
-            </button>
-            <Link
-              to="/"
-              className="rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-            >
-              Quét trang khác
-            </Link>
-          </div>
-        </div>
+    <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:py-12">
+      <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+        {/* Left sticky summary column */}
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          <Card gradient className="p-6">
+            <h1 className="sr-only">Kết quả quét bảo mật cho {result.finalUrl}</h1>
 
-        <dl className="mt-5 grid gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-semibold uppercase text-slate-500">URL cuối cùng</dt>
-            <dd className="mt-0.5 break-all font-mono text-slate-900">
-              {safeFinalHref ? (
-                <a
-                  href={safeFinalHref}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="text-teal-800 underline"
-                >
-                  {result.finalUrl}
-                </a>
-              ) : (
-                result.finalUrl
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-slate-500">Thông tin lượt quét</dt>
-            <dd className="mt-0.5 text-slate-700">
-              HTTP {result.statusCode ?? '—'} · Thời gian {(result.durationMs / 1000).toFixed(1)} giây ·{' '}
-              {new Date(result.scannedAt).toLocaleString('vi-VN')}
-            </dd>
-          </div>
-        </dl>
-
-        {result.redirectChain.length > 0 && (
-          <div className="mt-3 text-xs text-slate-600">
-            <span className="font-semibold">Chuỗi chuyển hướng: </span>
-            {result.redirectChain.map((h, i) => (
-              <span key={`${h.url}-${i}`} className="font-mono">
-                {h.url} ({h.status}) →{' '}
-              </span>
-            ))}
-            <span className="font-mono">{result.finalUrl}</span>
-          </div>
-        )}
-
-        {result.blockedRequests > 0 && (
-          <div
-            role="note"
-            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
-          >
-            Chính sách an toàn đã chặn <strong>{result.blockedRequests}</strong> yêu cầu mạng tới địa chỉ nội
-            bộ hoặc không được phép trong quá trình tải trang.
-          </div>
-        )}
-      </section>
-
-      <section aria-label="Điểm theo từng nhóm" className="grid gap-3 sm:grid-cols-5">
-        {result.groups.map((g) => (
-          <div key={g.group} className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-xs font-semibold text-slate-600">{GROUP_LABELS_VI[g.group]}</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">
-              {g.points}
-              <span className="text-xs font-normal text-slate-500">/{g.maxPoints}</span>
+            <div className="flex justify-center">
+              <GradeRing grade={result.grade} score={result.score} />
             </div>
-            <progress
-              aria-label={`Điểm nhóm ${GROUP_LABELS_VI[g.group]}`}
-              value={g.points}
-              max={g.maxPoints}
-              className="mt-2 h-2 w-full accent-teal-700"
-            />
-          </div>
-        ))}
-      </section>
 
-      <section>
-        <FindingAccordion findings={result.findings} />
-      </section>
+            <div className="mt-5 border-t border-[var(--border)] pt-4 text-sm">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                URL cuối cùng
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[var(--text)]">
+                {safeFinalHref ? (
+                  <a
+                    href={safeFinalHref}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    title={result.finalUrl}
+                    className="inline-flex min-w-0 items-center gap-1 truncate text-cyan-400 hover:underline [data-theme=light]_&:text-cyan-800"
+                  >
+                    <span className="truncate">{result.finalUrl}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span title={result.finalUrl} className="truncate">
+                    {result.finalUrl}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 text-xs text-[var(--text-muted)]">
+                HTTP {result.statusCode ?? '—'} · {(result.durationMs / 1000).toFixed(1)}s ·{' '}
+                {new Date(result.scannedAt).toLocaleString('vi-VN')}
+              </div>
+
+              {result.redirectChain.length > 0 && (
+                <div className="mt-3 rounded-xl bg-[var(--surface-2)] p-2.5 text-xs text-[var(--text-muted)]">
+                  <div className="font-semibold text-[var(--text)]">Chuỗi chuyển hướng:</div>
+                  <div className="mt-1 break-all font-mono">
+                    {result.redirectChain.map((h, i) => (
+                      <span key={`${h.url}-${i}`}>
+                        {h.url} ({h.status}) →{' '}
+                      </span>
+                    ))}
+                    <span>{result.finalUrl}</span>
+                  </div>
+                </div>
+              )}
+
+              {result.blockedRequests > 0 && (
+                <div
+                  role="note"
+                  className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 [data-theme=light]_&:text-amber-900"
+                >
+                  Chính sách an toàn đã chặn <strong>{result.blockedRequests}</strong> yêu cầu tới địa chỉ nội
+                  bộ hoặc không được phép.
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button variant="secondary" size="sm" loading={rescanning} onClick={() => void handleRescan()}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Quét lại</span>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={handleDownloadJson}>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tải JSON</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="col-span-2"
+                onClick={() => void handleCopyShare()}
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sao chép liên kết</span>
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="p-5" aria-label="Điểm theo từng nhóm">
+            <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Điểm theo 5 nhóm
+            </h2>
+            <div className="space-y-3.5">
+              {result.groups.map((g) => (
+                <ScoreBar
+                  key={g.group}
+                  label={GROUP_LABELS_VI[g.group]}
+                  points={g.points}
+                  maxPoints={g.maxPoints}
+                />
+              ))}
+            </div>
+          </Card>
+        </aside>
+
+        {/* Right findings column */}
+        <section className="min-w-0">
+          <FindingAccordion findings={result.findings} />
+        </section>
+      </div>
     </div>
   );
 }

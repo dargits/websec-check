@@ -1,11 +1,7 @@
+import { Link } from 'react-router';
+import { ArrowLeft, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import type { ScanStatus } from '@websec/shared';
-
-const STEPS = [
-  'Khởi tạo trình duyệt cô lập',
-  'Tải trang và kiểm tra HTTPS / chuyển hướng',
-  'Phân tích header bảo mật, cookie và tài nguyên',
-  'Chấm điểm và tạo hướng dẫn khắc phục',
-];
+import { Card } from './ui/Card';
 
 export function ScanProgress({
   status,
@@ -16,56 +12,81 @@ export function ScanProgress({
   position?: number;
   elapsedSec: number;
 }) {
-  const activeStep = status === 'queued' ? 0 : elapsedSec < 3 ? 1 : elapsedSec < 7 ? 2 : 3;
+  const steps = [
+    position ? `Xếp hàng (vị trí #${position})` : 'Xếp hàng',
+    'Mở trình duyệt',
+    'Tải trang',
+    'Phân tích',
+    'Chấm điểm',
+  ];
+
+  const activeStep =
+    status === 'queued' ? 0 : elapsedSec < 2 ? 1 : elapsedSec < 5 ? 2 : elapsedSec < 8 ? 3 : 4;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-teal-700 border-t-transparent"
-        />
-        <h2 className="text-lg font-semibold text-slate-900">
-          {status === 'queued'
-            ? `Đang chờ trong hàng đợi${position ? ` (vị trí #${position})` : ''}…`
-            : 'Đang quét website…'}
-        </h2>
+    <Card role="status" aria-live="polite" className="mx-auto max-w-2xl p-6 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-[var(--text)]">
+              {status === 'queued'
+                ? `Đang chờ trong hàng đợi${position ? ` (vị trí #${position})` : ''}…`
+                : 'Đang quét bảo mật website…'}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Mở trang bằng trình duyệt thực (Chromium) ở chế độ chỉ đọc
+            </p>
+          </div>
+        </div>
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs text-[var(--text-muted)]">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{elapsedSec}s</span>
+        </div>
       </div>
-      <p className="mt-2 text-sm text-slate-600">
-        Hệ thống đang mở trang bằng trình duyệt thực (Chromium) ở chế độ chỉ đọc. Thường mất khoảng 3–15 giây.
-      </p>
-      <ol className="mt-5 space-y-2.5 text-sm">
-        {STEPS.map((label, idx) => {
+
+      <ol className="mt-6 space-y-3">
+        {steps.map((label, idx) => {
           const done = idx < activeStep;
           const current = idx === activeStep;
           return (
             <li
               key={label}
-              className={`flex items-center gap-2.5 ${
-                done ? 'text-emerald-800' : current ? 'font-medium text-slate-900' : 'text-slate-400'
+              className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
+                current
+                  ? 'border-cyan-400/40 bg-cyan-500/10 font-semibold text-[var(--text)]'
+                  : done
+                    ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400 [data-theme=light]_&:text-emerald-800'
+                    : 'border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--text-muted)]'
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
-                  done
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : current
-                      ? 'bg-teal-100 text-teal-900'
-                      : 'bg-slate-100 text-slate-400'
-                }`}
-              >
-                {done ? '✓' : idx + 1}
-              </span>
+              {done ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              ) : current ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
+              ) : (
+                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[10px] font-mono">
+                  {idx + 1}
+                </span>
+              )}
               <span>{label}</span>
             </li>
           );
         })}
       </ol>
-    </div>
+
+      <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
+        <span>Thường hoàn tất trong 3–15 giây</span>
+        <Link
+          to="/"
+          className="inline-flex min-h-[40px] items-center gap-1.5 font-medium text-[var(--text)] hover:text-cyan-400"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Hủy / Quay lại</span>
+        </Link>
+      </div>
+    </Card>
   );
 }
