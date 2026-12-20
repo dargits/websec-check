@@ -4,15 +4,39 @@ import { pathToFileURL } from 'node:url';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { Logger } from 'pino';
 import { loadConfig, type Config } from './config.js';
-import { createLogger } from './logger.js';
-import { securityHeaders } from './security-headers.js';
-import { healthRouter, type QueueStats } from './routes/health.js';
+import { createGeoIpService, type GeoIpService } from './geoip.js';
 import { sendError } from './http-errors.js';
+import { createLogger } from './logger.js';
+import { ScanQueue } from './queue.js';
+import { createRateLimiters, type RateLimiters } from './rate-limit.js';
+import { healthRouter, type QueueStats } from './routes/health.js';
+import { ipRouter } from './routes/ip.js';
+import { scansRouter } from './routes/scans.js';
+import { BrowserPool } from './scanner/browser.js';
+import { collectEvidence } from './scanner/collect.js';
+import { scoreEvidence } from './scanner/scoring.js';
+import { securityHeaders } from './security-headers.js';
+import type { Resolver } from './security/safe-dns.js';
+import type { PolicyOptions } from './security/url-policy.js';
 
 export interface AppDeps {
   config: Config;
   logger: Logger;
-  queueStats: () => QueueStats;
+  queueStats?: () => QueueStats;
+  queue?: ScanQueue;
+  policy?: PolicyOptions;
+  geoip?: GeoIpService;
+  limiters?: RateLimiters;
+  /** Test-only DNS resolver override. */
+  resolver?: Resolver;
+}
+
+export function policyFromConfig(config: Config): PolicyOptions {
+  return {
+    allowedPorts: config.ALLOWED_PORTS,
+    blockedHosts: config.BLOCKED_HOSTS,
+    allowLoopback: config.SSRF_TEST_ALLOW_LOOPBACK,
+  };
 }
 
 /** Build the Express app. Exported for tests (supertest). */
@@ -28,7 +52,19 @@ export function createApp(deps: AppDeps): Express {
   app.use(securityHeaders(config));
   app.use(express.json({ limit: '4kb', strict: true }));
 
-  app.use(healthRouter(deps.queueStats));
+  const getQueueStats =
+    deps.queueStats ?? (deps.queue ? () => deps.queue!.stats() : () => ({ size: 0, pending: 0 }));
+  app.use(healthRouter(getQueueStats));
+
+  const limiters = deps.limiters ?? createRateLimiters();
+  const policy = deps.policy ?? policyFromConfig(config);
+
+  if (deps.queue) {
+    app.use(scansRouter({ queue: deps.queue, policy, limiters, resolver: deps.resolver }));
+  }
+
+  const geoip: GeoIpService = deps.geoip ?? { lookup: () => ({ country: null, asn: null }) };
+  app.use(ipRouter({ geoip, limiters }));
 
   // Unknown API routes → JSON 404.
   app.use('/api', (_req, res) => {
@@ -96,15 +132,41 @@ function mountSpa(app: Express, config: Config, logger: Logger): void {
 async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger(config);
-  const app = createApp({ config, logger, queueStats: () => ({ size: 0, pending: 0 }) });
+  const policy = policyFromConfig(config);
+  const geoip = await createGeoIpService(config.GEOIP_DIR, logger);
+  const pool = new BrowserPool({ config, logger, policy });
+
+  const queue = new ScanQueue({
+    config,
+    logger,
+    runner: async (url) => {
+      const evidence = await collectEvidence({ url, pool, policy, config });
+      return scoreEvidence(evidence);
+    },
+  });
+
+  const app = createApp({ config, logger, queue, policy, geoip });
   const server = app.listen(config.PORT, config.HOST, () => {
     logger.info({ port: config.PORT }, 'websec-check listening');
   });
+
+  let shuttingDown = false;
   const shutdown = (signal: string) => {
-    logger.info({ signal }, 'shutting down');
-    server.close(() => process.exit(0));
-    setTimeout(() => process.exit(1), 30_000).unref();
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info({ signal }, 'shutting down gracefully');
+    const forceTimer = setTimeout(() => process.exit(1), 32_000);
+    forceTimer.unref();
+
+    server.close(() => {
+      logger.info('HTTP server closed');
+    });
+    void queue
+      .drain(30_000)
+      .then(() => pool.close())
+      .finally(() => process.exit(0));
   };
+
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
