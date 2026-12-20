@@ -1,0 +1,122 @@
+# Deployment Guide — WebSec Check (`websec.shyit.id.vn`)
+
+This guide covers provisioning a dedicated AWS EC2 `t3.micro` instance (Ubuntu 24.04 LTS, 1 GB RAM + 2 GB swap, 20 GB gp3) and connecting GitHub Actions OIDC deployment.
+
+---
+
+## 1. EC2 Instance Hardening (Layer 4 SSRF Defense)
+
+When launching the EC2 instance in `ap-southeast-1`:
+
+1. **Instance type & storage:** `t3.micro`, Ubuntu 24.04 LTS, 20 GB `gp3` root volume.
+2. **IAM instance profile:** **None** (do NOT attach an IAM role to this EC2 instance).
+3. **Metadata options:**
+   - **IMDSv2:** Required (`HttpTokens=required`)
+   - **Hop limit:** `1` (`HttpPutResponseHopLimit=1`) — prevents containers on a bridged Docker network from reaching `169.254.169.254` even if all application-level SSRF guards were bypassed.
+   ```bash
+   aws ec2 modify-instance-metadata-options \
+     --instance-id <INSTANCE_ID> \
+     --http-tokens required \
+     --http-put-response-hop-limit 1 \
+     --http-endpoint enabled
+   ```
+4. **Security Group:**
+   - Inbound: TCP `80` (`0.0.0.0/0`, `::/0`), TCP `443` (`0.0.0.0/0`, `::/0`), TCP `22` (admin IP only; GitHub Actions temporarily authorizes/revokes its own `/32`).
+   - Outbound: TCP `80`, `443`, UDP/TCP `53` (or default all outbound if apt/GHCR mirrors require it).
+
+---
+
+## 2. Host Setup (Swap, Docker, Nginx, Certbot)
+
+SSH into the instance and run:
+
+### 2.1 Create 2 GB swap (required for Chromium on 1 GB RAM)
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=20' | sudo tee /etc/sysctl.d/99-swap.conf
+sudo sysctl --system
+```
+
+### 2.2 Install Docker & Compose plugin
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+sudo usermod -aG docker "$USER"
+```
+
+Log out and log back in so the `docker` group takes effect.
+
+### 2.3 Install Nginx & Certbot
+
+```bash
+sudo apt-get install -y nginx certbot python3-certbot-nginx
+sudo cp deploy/nginx-websec.conf /etc/nginx/sites-available/websec
+sudo ln -sf /etc/nginx/sites-available/websec /etc/nginx/sites-enabled/websec
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+# Point DNS A/AAAA record for websec.shyit.id.vn to the EC2 IP first, then:
+sudo certbot --nginx -d websec.shyit.id.vn --redirect
+```
+
+### 2.4 Prepare `~/websec/.env`
+
+```bash
+mkdir -p ~/websec/deploy
+cp .env.example ~/websec/.env
+chmod 600 ~/websec/.env
+```
+
+Edit `~/websec/.env` as needed (defaults in `.env.example` are production-ready for `t3.micro`).
+
+---
+
+## 3. AWS IAM OIDC Role & GitHub Secrets
+
+1. Ensure the GitHub OIDC identity provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) exists in AWS IAM.
+2. Create an IAM role (e.g. `websec-github-deploy`) using:
+   - Trust policy: `deploy/iam-trust-policy.json` (replace `<ACCOUNT_ID>`).
+   - Inline permission policy: `deploy/iam-permission-policy.json` (replace `<ACCOUNT_ID>` and `<SG_ID>`).
+3. In GitHub repository **Settings → Environments**, create an environment named `production` and add these secrets:
+   - `AWS_DEPLOY_ROLE_ARN` — ARN of the OIDC role above
+   - `AWS_SG_ID` — EC2 Security Group ID (`sg-...`)
+   - `SERVER_HOST` — EC2 public IP or hostname
+   - `SERVER_USER` — SSH username (e.g. `ubuntu`)
+   - `SSH_PRIVATE_KEY` — dedicated deploy SSH private key
+
+Make sure the GHCR package `ghcr.io/dargits/websec-check` is set to **Public** (or log in via `docker login ghcr.io` on the host if private).
+
+---
+
+## 4. Rollback
+
+Every deployment tags the image with its full commit SHA. To roll back to a previous commit `<OLD_SHA>`:
+
+```bash
+cd ~/websec
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<OLD_SHA>/' .env
+docker compose pull
+docker compose up -d
+curl -sf http://127.0.0.1:3001/healthz
+```
+
+---
+
+## 5. Troubleshooting
+
+- **Container fails to start Chromium:** Verify `deploy/seccomp-profile.json` exists next to `docker-compose.yml` and `init: true` is set. Check `docker logs --tail=100 websec-check`.
+- **OOM kills:** Confirm 2 GB swap is active (`free -h`), `SCAN_CONCURRENCY=1`, and `mem_limit: 700m` in `docker-compose.yml`.
+- **Disk full on 20 GB volume:** Run `docker system prune -af` — Playwright images are ~1.5 GB each; `deploy.yml` prunes old images automatically before pulling.
+- **`/api/ip` shows `127.0.0.1`:** Verify `proxy_set_header X-Forwarded-For $remote_addr;` is present in `/etc/nginx/sites-available/websec` and the container listens on `127.0.0.1:3001`.
