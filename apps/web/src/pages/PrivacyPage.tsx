@@ -23,7 +23,12 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/Toast';
 import { useI18n } from '../i18n/context';
 import { ApiRequestError, getIpInfo } from '../lib/api';
-import { checkTimezoneConsistency, countryFlag, type TimezoneCheckResult } from '../lib/consistency';
+import {
+  checkTimezoneConsistency,
+  countryFlag,
+  formatTimezoneDisplay,
+  type TimezoneCheckResult,
+} from '../lib/consistency';
 import { collectWebRtcCandidates, evaluateWebRtc, type WebRtcEvaluation } from '../lib/webrtc';
 
 interface PrivacyReport {
@@ -166,15 +171,18 @@ export function PrivacyPage() {
   };
 
   const formatTimezoneMessage = (tz: TimezoneCheckResult) => {
+    const displayTz = formatTimezoneDisplay(tz.browserTimezone, tz.canonicalTimezone);
     switch (tz.kind) {
       case 'no_country':
         return t('privacy.tzNoCountry');
       case 'no_list':
         return t('privacy.tzNoList', { country: tz.countryLabel });
       case 'match':
-        return t('privacy.tzMatch', { tz: tz.browserTimezone, country: tz.countryLabel });
+        return t('privacy.tzMatch', { tz: displayTz, country: tz.countryLabel });
+      case 'offset_match':
+        return t('privacy.tzOffsetMatch', { tz: displayTz, country: tz.countryLabel });
       case 'mismatch':
-        return t('privacy.tzMismatch', { tz: tz.browserTimezone, country: tz.countryLabel });
+        return t('privacy.tzMismatch', { tz: displayTz, country: tz.countryLabel });
     }
   };
 
@@ -418,7 +426,10 @@ export function PrivacyPage() {
                   <p className="text-[var(--text)]">
                     {t('privacy.tzBrowser')}{' '}
                     <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-xs">
-                      {report.timezone.browserTimezone}
+                      {formatTimezoneDisplay(
+                        report.timezone.browserTimezone,
+                        report.timezone.canonicalTimezone,
+                      )}
                     </code>
                   </p>
                   <p className="text-[var(--text-muted)]">{formatTimezoneMessage(report.timezone)}</p>

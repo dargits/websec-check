@@ -507,6 +507,11 @@ export default function FingerprintPage() {
                               {c.evidence}
                             </code>
                           )}
+                          {c.id === 'intl_language' && c.status === 'info' && (
+                            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                              {t('fp.check.intl_language.infoNote')}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <Badge

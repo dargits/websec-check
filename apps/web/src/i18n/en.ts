@@ -267,6 +267,8 @@ export const en: Translations = {
   'privacy.tzNoCountry': 'No IP country data available to compare timezones.',
   'privacy.tzNoList': 'No timezone list available for {country}.',
   'privacy.tzMatch': 'Browser timezone ({tz}) matches the IP country ({country}).',
+  'privacy.tzOffsetMatch':
+    'Browser timezone ({tz}) is not in the standard list, but its current UTC offset matches the IP country ({country}).',
   'privacy.tzMismatch':
     'Browser timezone ({tz}) does not match the IP country ({country}). If you are using a VPN, websites may notice this mismatch.',
 
@@ -352,7 +354,9 @@ export const en: Translations = {
   'fp.check.mobile_input': 'Mobile UA vs touch points, pointer type, and screen size',
   'fp.check.timezone_ip': 'Browser timezone vs IP address country timezones',
   'fp.check.language_ip': 'Browser languages vs IP country (info only)',
-  'fp.check.intl_language': 'Intl locale vs navigator.language',
+  'fp.check.intl_language': 'Intl locale vs navigator.languages',
+  'fp.check.intl_language.infoNote':
+    'The browser UI language (Intl) can differ from your preferred content languages (navigator.languages) — this is completely normal.',
   'fp.check.webrtc_ip': 'WebRTC public IP vs HTTP IP',
   'fp.check.screen_sanity': 'Screen dimensions and devicePixelRatio sanity',
   'fp.checkStatus.pass': 'Consistent',

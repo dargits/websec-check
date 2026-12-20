@@ -1,4 +1,4 @@
-import { checkTimezoneConsistency } from '../consistency';
+import { checkTimezoneConsistency, formatTimezoneDisplay } from '../consistency';
 import { evaluateWebRtc } from '../webrtc';
 import { canonicalJson, sha256Hex } from './hash';
 import type {
@@ -190,11 +190,14 @@ export async function analyzeFingerprint(signals: CollectedSignals): Promise<Fin
   // 4. Browser timezone vs IP country
   const ipCountryCode = signals.network.ipInfo?.country?.code ?? null;
   const ipCountryName = signals.network.ipInfo?.country?.name ?? null;
-  const tzCheck = checkTimezoneConsistency(signals.locale.timeZone, ipCountryCode, ipCountryName);
+  const tzCheck = checkTimezoneConsistency(signals.locale.timeZone, ipCountryCode, ipCountryName, {
+    browserOffsetMinutes: -signals.locale.timezoneOffset,
+  });
+  const tzDisplay = formatTimezoneDisplay(tzCheck.browserTimezone, tzCheck.canonicalTimezone);
   consistency.push({
     id: 'timezone_ip',
     status: tzCheck.status === 'ok' ? 'pass' : tzCheck.status === 'warn' ? 'warn' : 'info',
-    evidence: `${signals.locale.timeZone}${ipCountryCode ? ` vs ${ipCountryCode}` : ''}`,
+    evidence: `${tzDisplay}${ipCountryCode ? ` vs ${ipCountryCode}` : ''}`,
   });
 
   // 5. navigator.languages vs IP country (info only)
@@ -204,16 +207,23 @@ export async function analyzeFingerprint(signals: CollectedSignals): Promise<Fin
     evidence: `${signals.locale.languages.join(', ') || '—'}${ipCountryCode ? ` · IP=${ipCountryCode}` : ''}`,
   });
 
-  // 6. Intl locale vs navigator.language
+  // 6. Intl locale vs navigator.languages (UI language can legitimately differ from content languages)
   const baseLang = (l: string) => l.toLowerCase().split(/[-_]/)[0] ?? '';
-  if (!signals.locale.language || !signals.locale.intlLocale) {
+  const preferredLangs =
+    signals.locale.languages.length > 0
+      ? signals.locale.languages
+      : signals.locale.language
+        ? [signals.locale.language]
+        : [];
+  if (preferredLangs.length === 0 || !signals.locale.intlLocale) {
     consistency.push({ id: 'intl_language', status: 'unsupported' });
   } else {
-    const match = baseLang(signals.locale.language) === baseLang(signals.locale.intlLocale);
+    const intlBase = baseLang(signals.locale.intlLocale);
+    const match = preferredLangs.some((lang) => baseLang(lang) === intlBase);
     consistency.push({
       id: 'intl_language',
-      status: match ? 'pass' : 'warn',
-      evidence: `navigator=${signals.locale.language}, Intl=${signals.locale.intlLocale}`,
+      status: match ? 'pass' : 'info',
+      evidence: `Intl=${signals.locale.intlLocale}, navigator.languages=[${preferredLangs.join(', ')}]`,
     });
   }
 

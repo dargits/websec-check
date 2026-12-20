@@ -197,7 +197,13 @@ describe('analyzeFingerprint: consistency checks', () => {
           uaChPlatform: 'macOS',
           uaChMobile: true,
         },
-        locale: { ...base.locale, language: 'vi-VN', intlLocale: 'en-US', timeZone: 'America/New_York' },
+        locale: {
+          ...base.locale,
+          language: 'vi-VN',
+          languages: ['vi-VN', 'vi'],
+          intlLocale: 'en-US',
+          timeZone: 'America/New_York',
+        },
         screen: { ...base.screen, width: 1920, availWidth: 2000, pointer: 'fine' },
         hardware: { ...base.hardware, maxTouchPoints: 0 },
         graphics: { ...base.graphics, webglRenderer: 'Apple GPU' },
@@ -214,11 +220,11 @@ describe('analyzeFingerprint: consistency checks', () => {
     expect(byId(res.consistency, 'os_webgl').status).toBe('warn');
     expect(byId(res.consistency, 'mobile_input').status).toBe('warn');
     expect(byId(res.consistency, 'timezone_ip').status).toBe('warn');
-    expect(byId(res.consistency, 'intl_language').status).toBe('warn');
+    expect(byId(res.consistency, 'intl_language').status).toBe('info');
     expect(byId(res.consistency, 'webrtc_ip').status).toBe('warn');
     expect(byId(res.consistency, 'screen_sanity').status).toBe('warn');
     expect(byId(res.consistency, 'language_ip').status).toBe('info');
-    expect(res.consistencyWarnCount).toBe(7);
+    expect(res.consistencyWarnCount).toBe(6);
   });
 
   it('skips WebRTC IP leak warning when HTTP IP is private (e.g. 172.18.0.1)', async () => {
@@ -235,6 +241,64 @@ describe('analyzeFingerprint: consistency checks', () => {
       }),
     );
     expect(byId(res.consistency, 'webrtc_ip').status).toBe('info');
+  });
+
+  it('treats deprecated timezone alias Asia/Saigon as consistent with VN and includes canonical name', async () => {
+    const base = makeSignals();
+    const res = await analyzeFingerprint(
+      makeSignals({
+        locale: { ...base.locale, timeZone: 'Asia/Saigon', timezoneOffset: -420 },
+      }),
+    );
+    const tz = byId(res.consistency, 'timezone_ip');
+    expect(tz.status).toBe('pass');
+    expect(tz.evidence).toContain('Asia/Saigon (= Asia/Ho_Chi_Minh)');
+  });
+
+  it('compares Intl locale against all navigator.languages and never warns on UI vs content difference', async () => {
+    const base = makeSignals();
+
+    // Intl=en-US with en present anywhere in navigator.languages -> pass
+    const passMulti = await analyzeFingerprint(
+      makeSignals({
+        locale: {
+          ...base.locale,
+          language: 'vi-VN',
+          languages: ['vi-VN', 'vi', 'fr-FR', 'fr', 'en-US', 'en'],
+          intlLocale: 'en-US',
+        },
+      }),
+    );
+    expect(byId(passMulti.consistency, 'intl_language').status).toBe('pass');
+    expect(passMulti.consistencyWarnCount).toBe(0);
+
+    // Intl=en-US with languages [vi-VN, vi] -> info (not warn)
+    const infoOnly = await analyzeFingerprint(
+      makeSignals({
+        locale: {
+          ...base.locale,
+          language: 'vi-VN',
+          languages: ['vi-VN', 'vi'],
+          intlLocale: 'en-US',
+        },
+      }),
+    );
+    expect(byId(infoOnly.consistency, 'intl_language').status).toBe('info');
+    expect(infoOnly.consistencyWarnCount).toBe(0);
+
+    // Intl=vi-VN with languages [vi-VN] -> pass
+    const passSame = await analyzeFingerprint(
+      makeSignals({
+        locale: {
+          ...base.locale,
+          language: 'vi-VN',
+          languages: ['vi-VN'],
+          intlLocale: 'vi-VN',
+        },
+      }),
+    );
+    expect(byId(passSame.consistency, 'intl_language').status).toBe('pass');
+    expect(passSame.consistencyWarnCount).toBe(0);
   });
 });
 
