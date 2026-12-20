@@ -20,7 +20,7 @@ const MOCK_FINDINGS = [
 
 export function HeroMockCard() {
   return (
-    <div aria-hidden="true" className="mock-float">
+    <div aria-hidden="true" className="mock-float min-w-0">
       <Card gradient className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3.5">
           <div className="flex min-w-0 items-center gap-2">

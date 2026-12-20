@@ -4,15 +4,15 @@ import type { FindingSeverity, FindingStatus } from '@websec/shared';
 type BadgeTone = 'pass' | 'warn' | 'fail' | 'info' | 'high' | 'medium' | 'low' | 'neutral' | 'accent';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  pass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 [data-theme=light]_&:text-emerald-800',
-  warn: 'bg-amber-500/15 text-amber-300 border-amber-500/30 [data-theme=light]_&:text-amber-800',
-  fail: 'bg-rose-500/15 text-rose-400 border-rose-500/30 [data-theme=light]_&:text-rose-800',
-  info: 'bg-sky-500/15 text-sky-300 border-sky-500/30 [data-theme=light]_&:text-sky-800',
-  high: 'bg-red-500/15 text-red-400 border-red-500/30 [data-theme=light]_&:text-red-800',
-  medium: 'bg-orange-500/15 text-orange-300 border-orange-500/30 [data-theme=light]_&:text-orange-800',
-  low: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30 [data-theme=light]_&:text-yellow-800',
+  pass: 'bg-emerald-500/15 text-[var(--badge-pass-text)] border-emerald-500/30',
+  warn: 'bg-amber-500/15 text-[var(--badge-warn-text)] border-amber-500/30',
+  fail: 'bg-rose-500/15 text-[var(--badge-fail-text)] border-rose-500/30',
+  info: 'bg-sky-500/15 text-[var(--badge-info-text)] border-sky-500/30',
+  high: 'bg-red-500/15 text-[var(--badge-fail-text)] border-red-500/30',
+  medium: 'bg-orange-500/15 text-[var(--badge-warn-text)] border-orange-500/30',
+  low: 'bg-yellow-500/15 text-[var(--badge-warn-text)] border-yellow-500/30',
   neutral: 'bg-[var(--surface-2)] text-[var(--text-muted)] border-[var(--border)]',
-  accent: 'bg-cyan-500/10 text-cyan-300 border-cyan-400/30 [data-theme=light]_&:text-cyan-800',
+  accent: 'bg-cyan-500/10 text-[var(--badge-accent-text)] border-cyan-500/30',
 };
 
 export function Badge({

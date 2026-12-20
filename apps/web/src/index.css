@@ -25,6 +25,11 @@
   --dot-color: rgba(148, 163, 184, 0.14);
   --glow-cyan: rgba(34, 211, 238, 0.16);
   --glow-indigo: rgba(99, 102, 241, 0.18);
+  --badge-pass-text: #4ade80;
+  --badge-warn-text: #fcd34d;
+  --badge-fail-text: #fb7185;
+  --badge-info-text: #7dd3fc;
+  --badge-accent-text: #67e8f9;
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.75);
 }
 
@@ -52,6 +57,11 @@
   --dot-color: rgba(15, 23, 42, 0.08);
   --glow-cyan: rgba(34, 211, 238, 0.12);
   --glow-indigo: rgba(99, 102, 241, 0.1);
+  --badge-pass-text: #166534;
+  --badge-warn-text: #92400e;
+  --badge-fail-text: #9f1239;
+  --badge-info-text: #1e40af;
+  --badge-accent-text: #0e7490;
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -18px rgba(15, 23, 42, 0.18);
 }
 
@@ -121,13 +131,15 @@
   border: 1px solid transparent;
 }
 
-.mock-float {
-  transform: perspective(1100px) rotateY(-4deg) rotateX(2deg);
-  transition: transform 300ms ease;
-}
+@media (min-width: 1024px) {
+  .mock-float {
+    transform: perspective(1100px) rotateY(-4deg) rotateX(2deg);
+    transition: transform 300ms ease;
+  }
 
-.mock-float:hover {
-  transform: perspective(1100px) rotateY(0deg) rotateX(0deg);
+  .mock-float:hover {
+    transform: perspective(1100px) rotateY(0deg) rotateX(0deg);
+  }
 }
 
 @keyframes ring-fill {

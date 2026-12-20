@@ -166,7 +166,7 @@ export function HomePage() {
       <section className="hero-backdrop border-b border-[var(--border)]">
         <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 lg:py-24">
           <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-            <div>
+            <div className="min-w-0">
               <Badge tone="accent" className="mb-5">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Miễn phí · Không cần đăng ký</span>
@@ -306,7 +306,7 @@ export function HomePage() {
             const reversed = idx % 2 === 1;
             return (
               <div key={sec.number} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-                <div className={reversed ? 'lg:order-2' : ''}>
+                <div className={`min-w-0 ${reversed ? 'lg:order-2' : ''}`}>
                   <SectionHeading
                     number={sec.number}
                     eyebrow={sec.eyebrow}
@@ -322,7 +322,7 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <Card className={`p-5 ${reversed ? 'lg:order-1' : ''}`}>
+                <Card className={`min-w-0 p-5 ${reversed ? 'lg:order-1' : ''}`}>
                   <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
                     <Icon className="h-4 w-4 text-cyan-400" aria-hidden="true" />
                     <span>Ví dụ cấu hình chuẩn</span>

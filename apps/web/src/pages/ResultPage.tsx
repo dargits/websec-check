@@ -195,7 +195,7 @@ export function ResultPage() {
     <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:py-12">
       <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
         {/* Left sticky summary column */}
-        <aside className="space-y-5 lg:sticky lg:top-24">
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-24">
           <Card gradient className="p-6">
             <h1 className="sr-only">Kết quả quét bảo mật cho {result.finalUrl}</h1>
 

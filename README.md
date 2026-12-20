@@ -19,13 +19,13 @@ Nhiều website nhỏ hoạt động bình thường nhưng vô tình bỏ sót 
 | **`/` Quét website**          | Mở URL bằng trình duyệt thực (Playwright Chromium), đánh giá HTTPS, header bảo mật, cookie, mixed content, script bên thứ ba và lộ thông tin → chấm điểm **A–F** kèm hướng dẫn khắc phục cho Nginx / Apache / Express | Máy chủ                             |
 | **`/privacy` Quyền riêng tư** | Hiển thị IP công khai, quốc gia/ISP, kiểm tra **rò rỉ WebRTC** (IP nội bộ / mDNS / STUN `srflx` so với IP HTTP) và tính nhất quán múi giờ → kết luận ✅ An toàn / ⚠️ Rò rỉ kèm cách khắc phục                         | Chủ yếu trên trình duyệt người dùng |
 
-### Ảnh chụp màn hình (placeholders)
+### Ảnh chụp màn hình
 
-> _Cập nhật ảnh chụp thực tế sau khi triển khai production:_
->
-> - `docs/screenshots/home.png` — Trang chủ quét website
-> - `docs/screenshots/result.png` — Trang kết quả `/r/:id` với xếp hạng A–F và hướng dẫn sửa cấu hình
-> - `docs/screenshots/privacy.png` — Trang kiểm tra quyền riêng tư `/privacy`
+|                 Trang chủ (Dark, 1280px)                  |                  Kết quả quét `/r/:id`                  |                 Kiểm tra quyền riêng tư `/privacy`                  |
+| :-------------------------------------------------------: | :-----------------------------------------------------: | :-----------------------------------------------------------------: |
+| ![Trang chủ WebSec Check](docs/images/home-dark-1280.png) | ![Trang kết quả quét](docs/images/result-dark-1280.png) | ![Trang kiểm tra quyền riêng tư](docs/images/privacy-dark-1280.png) |
+
+Xem thêm phiên bản giao diện sáng (Light) và di động (390px) trong thư mục [`docs/images/`](docs/images/).
 
 ---
 

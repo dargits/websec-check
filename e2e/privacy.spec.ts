@@ -4,7 +4,6 @@ test.describe('Privacy & About pages E2E', () => {
   test('/privacy renders IP card, WebRTC section, verdict, privacy note and DB-IP attribution', async ({
     page,
   }) => {
-    // Mock RTCPeerConnection so E2E is deterministic regardless of network/STUN availability
     await page.addInitScript(() => {
       class FakeRTCPeerConnection extends EventTarget {
         iceGatheringState = 'new';
@@ -35,15 +34,15 @@ test.describe('Privacy & About pages E2E', () => {
 
     await expect(page.getByTestId('ip-card')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('ip-value')).toContainText('127.0.0.1');
-    await expect(page.getByTestId('webrtc-card')).toContainText('mDNS');
+    await expect(page.getByTestId('webrtc-card')).toContainText('fake-mdns.local');
     await expect(page.getByTestId('privacy-verdict')).toContainText('Không phát hiện rò rỉ');
-    await expect(page.getByRole('link', { name: 'IP Geolocation by DB-IP' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'IP Geolocation by DB-IP' })).toBeVisible();
   });
 
   test('/about renders scoring table and non-goals', async ({ page }) => {
     await page.goto('/about');
     await expect(page.getByRole('heading', { name: 'Giới thiệu WebSec Check' })).toBeVisible();
-    await expect(page.getByText('HTTPS (25 điểm)')).toBeVisible();
-    await expect(page.getByText('Chỉ kiểm tra thụ động')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bảng điểm (Thang 100 điểm)' })).toBeVisible();
+    await expect(page.getByText('Chỉ kiểm tra thụ động:')).toBeVisible();
   });
 });
