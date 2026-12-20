@@ -69,6 +69,19 @@ jobs:
       contents: read
       packages: read
     steps:
+      - name: Debug OIDC claims (temporary)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const t = await core.getIDToken('sts.amazonaws.com');
+            const p = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+            core.info(`sub=${p.sub}`);
+            core.info(`aud=${p.aud}`);
+            core.info(`job_workflow_ref=${p.job_workflow_ref}`);
+            core.info(`environment=${p.environment}`);
+            core.info(`event_name=${p.event_name}`);
+            core.info(`ref=${p.ref}`);
+
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v6
         with:
