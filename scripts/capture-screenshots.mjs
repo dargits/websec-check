@@ -144,6 +144,7 @@ try {
 
         await page.goto(`${baseUrl}/fingerprint`, { waitUntil: 'networkidle' });
         await page.getByTestId('fp-verdict').waitFor({ state: 'visible', timeout: 15_000 });
+        await page.getByRole('button', { name: 'EN', exact: true }).click();
         await page.waitForTimeout(450);
         const fpEnFile = path.join(OUT_DIR, `fingerprint-en-${theme}-1280.png`);
         await page.screenshot({ path: fpEnFile, fullPage: false });
