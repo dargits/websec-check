@@ -10,7 +10,7 @@ import { BrowserPool } from '../src/scanner/browser.js';
 import { collectEvidence } from '../src/scanner/collect.js';
 import { scoreEvidence } from '../src/scanner/scoring.js';
 import { createApp, policyFromConfig } from '../src/server.js';
-import { assertChromiumInstalled, silentLogger, testConfig } from './helpers.js';
+import { assertChromiumInstalled, ensureBrowserReady, silentLogger, testConfig } from './helpers.js';
 
 describe('dogfooding: WebSec Check scores A on its own scanner (§8, M7)', () => {
   let httpsServer: https.Server;
@@ -75,6 +75,7 @@ describe('dogfooding: WebSec Check scores A on its own scanner (§8, M7)', () =>
     });
     const policy = policyFromConfig(scanConfig);
     pool = new BrowserPool({ config: scanConfig, logger: silentLogger, policy });
+    await ensureBrowserReady(pool);
 
     const evidence = await collectEvidence({
       url: `https://127.0.0.1:${httpsPort}/`,

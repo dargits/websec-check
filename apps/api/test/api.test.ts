@@ -10,7 +10,7 @@ import { collectEvidence } from '../src/scanner/collect.js';
 import { scoreEvidence } from '../src/scanner/scoring.js';
 import type { Resolver } from '../src/security/safe-dns.js';
 import { createApp, policyFromConfig } from '../src/server.js';
-import { assertChromiumInstalled, silentLogger, testConfig } from './helpers.js';
+import { assertChromiumInstalled, ensureBrowserReady, silentLogger, testConfig } from './helpers.js';
 
 const publicResolver: Resolver = async (host) => {
   if (host === 'example.com') return [{ address: '93.184.215.14', family: 4 }];
@@ -220,6 +220,7 @@ describe('API end-to-end scan of a local fixture site (Playwright)', () => {
     });
     const policy = policyFromConfig(config);
     pool = new BrowserPool({ config, logger: silentLogger, policy });
+    await ensureBrowserReady(pool);
     const queue = new ScanQueue({
       config,
       logger: silentLogger,
