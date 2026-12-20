@@ -117,13 +117,15 @@ export default function FingerprintPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('trackability');
   const [copiedId, setCopiedId] = useState(false);
 
-  const [remember, setRemember] = useState<boolean>(readRememberOptIn);
-  const [previousHash, setPreviousHash] = useState<string | null>(readStoredFingerprintHash);
+  const [remember, setRemember] = useState<boolean>(false);
+  const [previousHash, setPreviousHash] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+
     async function run() {
-      const priorHash = readRememberOptIn() ? readStoredFingerprintHash() : null;
+      const optedIn = readRememberOptIn();
+      const priorHash = optedIn ? readStoredFingerprintHash() : null;
       const collected = await collectAllSignals((done, total) => {
         if (!cancelled) setProgress({ done, total });
       });
@@ -131,8 +133,9 @@ export default function FingerprintPage() {
       const analyzed = await analyzeFingerprint(collected);
       if (cancelled) return;
 
+      setRemember(optedIn);
       setPreviousHash(priorHash);
-      if (readRememberOptIn()) {
+      if (optedIn) {
         saveFingerprintHash(analyzed.fingerprintId);
       }
       setSignals(collected);
