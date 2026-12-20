@@ -5,6 +5,7 @@ export class ApiRequestError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly retryAfterSec?: number,
   ) {
     super(message);
     this.name = 'ApiRequestError';
@@ -17,7 +18,11 @@ async function parseJson<T>(res: Response): Promise<T> {
     const errBody = data as ApiErrorBody | null;
     const code = errBody?.error?.code ?? 'REQUEST_FAILED';
     const message = errBody?.error?.message ?? 'Không thể kết nối máy chủ. Vui lòng thử lại sau.';
-    throw new ApiRequestError(res.status, code, message);
+    const rawRetry = res.headers.get('retry-after');
+    const parsedRetry = rawRetry ? Number(rawRetry) : NaN;
+    const retryAfterSec =
+      Number.isFinite(parsedRetry) && parsedRetry > 0 ? Math.ceil(parsedRetry) : undefined;
+    throw new ApiRequestError(res.status, code, message, retryAfterSec);
   }
   return data as T;
 }
