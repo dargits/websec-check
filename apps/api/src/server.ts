@@ -46,8 +46,12 @@ export function createApp(deps: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
-  // Only trust X-Forwarded-For when the direct peer is the host Nginx on loopback.
-  app.set('trust proxy', 'loopback');
+  // Trust proxy (default: "loopback, uniquelocal"). Safe in production because
+  // docker-compose binds port 3001 to 127.0.0.1 on the host (only host Nginx
+  // can reach the container over the Docker bridge) and Nginx overwrites
+  // X-Forwarded-For with $remote_addr (never appends), preventing IP spoofing.
+  // When TRUST_PROXY is empty, Express receives `false` and ignores X-Forwarded-For.
+  app.set('trust proxy', config.TRUST_PROXY);
   app.set('etag', false);
 
   app.use(securityHeaders(config));
