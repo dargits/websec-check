@@ -1,7 +1,7 @@
 import { request as playwrightRequest, type BrowserContext, type Response as PwResponse } from 'playwright';
 import type { Config } from '../config.js';
 import { EgressProxy, SCAN_MAX_BYTES, SCAN_MAX_CONNECTIONS } from '../security/egress-proxy.js';
-import type { PolicyOptions } from '../security/url-policy.js';
+import { normalizeHostname, type PolicyOptions } from '../security/url-policy.js';
 import type { BrowserPool } from './browser.js';
 import {
   truncateEvidence,
@@ -331,11 +331,12 @@ export async function collectEvidence(opts: CollectOptions): Promise<ScanEvidenc
       );
     }
 
-    // If the main navigation ended on a proxy 403 (e.g. plain-HTTP redirect to 169.254.169.254),
-    // report it as blocked by policy rather than scoring the proxy's own 403 response.
+    // If the main navigation ended on a proxy 403 for a host that our egress
+    // proxy blocked (e.g. plain-HTTP 302 redirect to 169.254.169.254), report
+    // it as blocked by policy rather than scoring the proxy's own 403 response.
     if (mainResponse.status() === 403 && scanProxy.stats.blocked > 0) {
-      const headersCheck = await mainResponse.allHeaders();
-      if (Object.keys(headersCheck).every((k) => k === 'content-length' || k === 'connection')) {
+      const landedHost = normalizeHostname(new URL(page.url()).hostname);
+      if (scanProxy.stats.blockedHosts.includes(landedHost)) {
         throw new ScanFailureError(
           'BLOCKED_BY_POLICY',
           'Đích truy cập (hoặc đích chuyển hướng) bị chặn bởi chính sách bảo mật mạng nội bộ.',
