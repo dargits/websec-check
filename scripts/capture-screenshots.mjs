@@ -71,6 +71,7 @@ try {
     { name: 'home', path: '/' },
     { name: 'result', path: `/r/${id}` },
     { name: 'privacy', path: '/privacy' },
+    { name: 'fingerprint', path: '/fingerprint' },
   ];
   const viewports = [
     { label: '1280', width: 1280, height: 800 },
@@ -125,6 +126,9 @@ try {
         if (target.name === 'privacy') {
           await page.getByTestId('privacy-verdict').waitFor({ state: 'visible', timeout: 15_000 });
         }
+        if (target.name === 'fingerprint') {
+          await page.getByTestId('fp-verdict').waitFor({ state: 'visible', timeout: 15_000 });
+        }
         await page.waitForTimeout(550);
         const file = path.join(OUT_DIR, `${target.name}-${theme}-${vp.label}.png`);
         await page.screenshot({ path: file, fullPage: false });
@@ -137,6 +141,14 @@ try {
         const enFile = path.join(OUT_DIR, `home-en-${theme}-1280.png`);
         await page.screenshot({ path: enFile, fullPage: false });
         console.log(`Captured ${path.relative(process.cwd(), enFile)}`);
+
+        await page.goto(`${baseUrl}/fingerprint`, { waitUntil: 'networkidle' });
+        await page.getByTestId('fp-verdict').waitFor({ state: 'visible', timeout: 15_000 });
+        await page.getByRole('button', { name: 'EN', exact: true }).click();
+        await page.waitForTimeout(450);
+        const fpEnFile = path.join(OUT_DIR, `fingerprint-en-${theme}-1280.png`);
+        await page.screenshot({ path: fpEnFile, fullPage: false });
+        console.log(`Captured ${path.relative(process.cwd(), fpEnFile)}`);
       }
       await ctx.close();
     }

@@ -62,6 +62,7 @@ export function Layout() {
   const navItems = [
     { to: '/', label: t('nav.scan'), end: true },
     { to: '/privacy', label: t('nav.privacy'), end: false },
+    { to: '/fingerprint', label: t('nav.fingerprint'), end: false },
     { to: '/about', label: t('nav.about'), end: false },
   ];
 
@@ -296,6 +297,11 @@ export function Layout() {
                 <li>
                   <Link to="/privacy" className="text-[var(--text-muted)] hover:text-[var(--text)]">
                     {t('nav.privacy')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/fingerprint" className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                    {t('nav.fingerprint')}
                   </Link>
                 </li>
               </ul>

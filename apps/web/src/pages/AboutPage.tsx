@@ -151,6 +151,11 @@ export function AboutPage() {
               </ul>
             </section>
 
+            <section id="fingerprint" className="scroll-mt-24">
+              <h2 className="text-2xl font-bold text-[var(--text)]">{t('about.fpTitle')}</h2>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">{t('about.fpBody')}</p>
+            </section>
+
             <section id="contact" className="scroll-mt-24">
               <Card gradient className="p-6">
                 <h2 className="text-lg font-bold text-[var(--text)]">{t('about.contactTitle')}</h2>

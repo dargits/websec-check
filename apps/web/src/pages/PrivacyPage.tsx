@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -463,6 +465,15 @@ export function PrivacyPage() {
                 </a>{' '}
                 (DB-IP Lite, CC BY 4.0).
               </p>
+              <div className="mt-3">
+                <Link
+                  to="/fingerprint"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--badge-accent-text)] hover:underline"
+                >
+                  <span>{t('privacy.crossFingerprint')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         </Card>

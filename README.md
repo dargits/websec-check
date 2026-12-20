@@ -12,18 +12,19 @@
 
 Nhiều website nhỏ hoạt động bình thường nhưng vô tình bỏ sót các cấu hình bảo mật quan trọng như CSP, HSTS, cờ `Secure`/`HttpOnly`/`SameSite` trên cookie, nội dung hỗn hợp (mixed content) hay để lộ phiên bản máy chủ (`Server`, `X-Powered-By`). Ở chiều ngược lại, nhiều người dùng VPN/proxy tin rằng IP của mình đã được ẩn nhưng WebRTC vẫn âm thầm để lộ IP thật.
 
-**WebSec Check** cung cấp 2 công cụ miễn phí, không cần tài khoản, hoàn toàn bằng tiếng Việt:
+**WebSec Check** cung cấp 3 công cụ miễn phí, không cần tài khoản, hỗ trợ cả **Tiếng Việt & English**:
 
-| Trang                         | Chức năng                                                                                                                                                                                                             | Nơi chạy                            |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
-| **`/` Quét website**          | Mở URL bằng trình duyệt thực (Playwright Chromium), đánh giá HTTPS, header bảo mật, cookie, mixed content, script bên thứ ba và lộ thông tin → chấm điểm **A–F** kèm hướng dẫn khắc phục cho Nginx / Apache / Express | Máy chủ                             |
-| **`/privacy` Quyền riêng tư** | Hiển thị IP công khai, quốc gia/ISP, kiểm tra **rò rỉ WebRTC** (IP nội bộ / mDNS / STUN `srflx` so với IP HTTP) và tính nhất quán múi giờ → kết luận ✅ An toàn / ⚠️ Rò rỉ kèm cách khắc phục                         | Chủ yếu trên trình duyệt người dùng |
+| Trang                                      | Chức năng                                                                                                                                                                                                                                  | Nơi chạy                            |
+| :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
+| **`/` Quét website**                       | Mở URL bằng trình duyệt thực (Playwright Chromium), đánh giá HTTPS, header bảo mật, cookie, mixed content, script bên thứ ba và lộ thông tin → chấm điểm **A–F** kèm hướng dẫn khắc phục cho Nginx / Apache / Express                      | Máy chủ                             |
+| **`/privacy` Quyền riêng tư**              | Hiển thị IP công khai, quốc gia/ISP, kiểm tra **rò rỉ WebRTC** (IP nội bộ / mDNS / STUN `srflx` so với IP HTTP) và tính nhất quán múi giờ → kết luận ✅ An toàn / ⚠️ Rò rỉ kèm cách khắc phục                                              | Chủ yếu trên trình duyệt người dùng |
+| **`/fingerprint` Dấu vân tay trình duyệt** | Báo cáo giáo dục quyền riêng tư hiển thị các tín hiệu trình duyệt không cần xin phép (Canvas 2D, WebGL, Audio, ~50 phông chữ, độ nhất quán, tín hiệu tự động hóa) và ước lượng độ dễ bị theo dõi — chạy 100% cục bộ, không gửi lên máy chủ | 100% trên trình duyệt người dùng    |
 
 ### Ảnh chụp màn hình
 
-|                 Trang chủ (Dark, 1280px)                  |                  Kết quả quét `/r/:id`                  |                 Kiểm tra quyền riêng tư `/privacy`                  |
-| :-------------------------------------------------------: | :-----------------------------------------------------: | :-----------------------------------------------------------------: |
-| ![Trang chủ WebSec Check](docs/images/home-dark-1280.png) | ![Trang kết quả quét](docs/images/result-dark-1280.png) | ![Trang kiểm tra quyền riêng tư](docs/images/privacy-dark-1280.png) |
+|                 Trang chủ (Dark, 1280px)                  |                  Kết quả quét `/r/:id`                  |                      Quyền riêng tư `/privacy`                      |                        Dấu vân tay `/fingerprint`                         |
+| :-------------------------------------------------------: | :-----------------------------------------------------: | :-----------------------------------------------------------------: | :-----------------------------------------------------------------------: |
+| ![Trang chủ WebSec Check](docs/images/home-dark-1280.png) | ![Trang kết quả quét](docs/images/result-dark-1280.png) | ![Trang kiểm tra quyền riêng tư](docs/images/privacy-dark-1280.png) | ![Báo cáo dấu vân tay trình duyệt](docs/images/fingerprint-dark-1280.png) |
 
 Xem thêm phiên bản giao diện sáng (Light) và di động (390px) trong thư mục [`docs/images/`](docs/images/).
 
