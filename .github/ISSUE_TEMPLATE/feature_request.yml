@@ -1,0 +1,28 @@
+name: Feature Request / Đề xuất tính năng
+description: Suggest an improvement or new check / Đề xuất cải tiến hoặc tính năng mới
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Note: WebSec Check is strictly a **passive** security & privacy education tool (no active exploitation, fuzzing, crawling, or user tracking).
+        Lưu ý: WebSec Check chỉ thực hiện kiểm tra **thụ động** và không thu thập dữ liệu người dùng.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Goal / Vấn đề hoặc mục tiêu
+      description: What problem would this solve? / Tính năng này giải quyết vấn đề gì?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / Giải pháp đề xuất
+      description: Describe how you envision this working.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered / Phương án khác (nếu có)

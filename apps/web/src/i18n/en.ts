@@ -327,17 +327,43 @@ export const en: Translations = {
   'fp.rememberToggle': 'Remember to compare next visit',
   'fp.clearStored': 'Clear',
   'fp.clearedToast': 'Cleared stored fingerprint ID',
-  'fp.compareSame': 'Same as last visit → websites can likely recognize your browser across visits.',
+  'fp.compareSame':
+    'Fingerprint ID matches your previous visit → websites can recognize you across visits without cookies.',
   'fp.compareDiff': 'Different from last visit → your browser may be randomizing its fingerprint.',
   'fp.compareSaved': 'Saved the current ID in this browser to compare on your next visit.',
+  'fp.trackVsConsNote':
+    'Consistency and trackability are two different metrics: a consistent browser (zero contradictions) can still be highly identifiable if it exposes stable canvas, WebGL, audio, fonts, and hardware signals.',
   'fp.tabTrackability': 'Trackability',
   'fp.tabConsistency': 'Consistency ({warns})',
   'fp.tabAutomation': 'Automation signals ({count})',
   'fp.tabAll': 'All parameters ({count})',
   'fp.tabsAria': 'Fingerprint report sections',
   'fp.whyLevelHeading': 'Why this estimate?',
-  'fp.exposedHeading': 'Distinctive signals exposed',
+  'fp.exposedHeading': 'Signals contributing to identifiability',
   'fp.protectionsHeading': 'Privacy protections detected',
+  'fp.signalStatus.exposed': 'Exposed',
+  'fp.signalStatus.protected': 'Protected / Hidden',
+  'fp.signalStatus.detected': 'Detected',
+  'fp.signalStatus.notDetected': 'Not detected',
+  'fp.reduceToLowNote': 'To lower this to Low: Firefox resistFingerprinting, Brave, Tor Browser.',
+  'fp.sig.canvas_exposed.title': 'Canvas 2D',
+  'fp.sig.canvas_exposed.why':
+    'Each GPU, graphics driver, and font stack renders canvas text and shapes with tiny pixel differences, producing a stable device hash.',
+  'fp.sig.webgl_exposed.title': 'WebGL (GPU / Renderer)',
+  'fp.sig.webgl_exposed.why':
+    'Exposing the exact GPU model and supported WebGL extensions narrows down your hardware configuration.',
+  'fp.sig.audio_exposed.title': 'Audio (OfflineAudioContext)',
+  'fp.sig.audio_exposed.why':
+    'Subtle floating-point differences in audio signal processing create a distinctive audio signature across platforms.',
+  'fp.sig.fonts_many.title': 'Installed Fonts',
+  'fp.sig.fonts_many.why':
+    'The set of system and app fonts installed reflects your OS, locale, and software environment.',
+  'fp.sig.hardware_exposed.title': 'Hardware (CPU / RAM)',
+  'fp.sig.hardware_exposed.why':
+    'CPU thread count and device memory combine with screen metrics to further separate browsers.',
+  'fp.sig.uach_high_entropy.title': 'High-Entropy User-Agent Client Hints',
+  'fp.sig.uach_high_entropy.why':
+    'Reveals detailed OS version, CPU architecture, and full browser version lists.',
   'fp.rule.canvas_exposed': 'Canvas 2D output is stable across two runs (usable to distinguish browsers)',
   'fp.rule.webgl_exposed': 'WebGL exposes a specific GPU / renderer string',
   'fp.rule.audio_exposed': 'OfflineAudioContext output is stable across two runs',

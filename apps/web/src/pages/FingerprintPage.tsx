@@ -7,12 +7,18 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Cpu,
   Fingerprint,
+  Globe,
   Info,
   Lock,
+  Monitor,
+  Paintbrush,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Type,
+  Volume2,
 } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -96,6 +102,24 @@ function LevelBadge({ level }: { level: TrackabilityLevel }) {
       {t(`fp.level.${level}`)}
     </Badge>
   );
+}
+
+function TrackabilitySignalIcon({ id }: { id: string }) {
+  const cls = 'mt-0.5 h-4 w-4 shrink-0 text-[var(--badge-accent-text)]';
+  switch (id) {
+    case 'canvas_exposed':
+      return <Paintbrush className={cls} aria-hidden="true" />;
+    case 'webgl_exposed':
+      return <Monitor className={cls} aria-hidden="true" />;
+    case 'audio_exposed':
+      return <Volume2 className={cls} aria-hidden="true" />;
+    case 'fonts_many':
+      return <Type className={cls} aria-hidden="true" />;
+    case 'hardware_exposed':
+      return <Cpu className={cls} aria-hidden="true" />;
+    default:
+      return <Globe className={cls} aria-hidden="true" />;
+  }
 }
 
 function ConsistencyIcon({ status }: { status: ConsistencyStatus }) {
@@ -392,6 +416,12 @@ export default function FingerprintPage() {
               </div>
             </Card>
 
+            {/* Clarification: Trackability vs Consistency */}
+            <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/60 px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+              <p>{t('fp.trackVsConsNote')}</p>
+            </div>
+
             {/* Tabs */}
             <div
               role="tablist"
@@ -425,7 +455,7 @@ export default function FingerprintPage() {
 
             {/* Tab 1: Trackability breakdown */}
             {activeTab === 'trackability' && (
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-5">
                 <Card className="min-w-0 p-6">
                   <h2 className="text-base font-bold text-[var(--text)]">{t('fp.exposedHeading')}</h2>
                   <ul className="mt-4 space-y-2.5 text-sm">
@@ -434,24 +464,26 @@ export default function FingerprintPage() {
                       .map((r) => (
                         <li
                           key={r.id}
-                          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 ${
+                          className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3 ${
                             r.active
                               ? 'border-amber-500/30 bg-amber-500/10 text-[var(--text)]'
-                              : 'border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--text-muted)]'
+                              : 'border-emerald-500/25 bg-emerald-500/5 text-[var(--text)]'
                           }`}
                         >
-                          {r.active ? (
-                            <AlertTriangle
-                              className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <CheckCircle2
-                              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>{t(`fp.rule.${r.id}` as TranslationKey)}</span>
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <TrackabilitySignalIcon id={r.id} />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[var(--text)]">
+                                {t(`fp.sig.${r.id}.title` as TranslationKey)}
+                              </div>
+                              <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                                {t(`fp.sig.${r.id}.why` as TranslationKey)}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge tone={r.active ? 'warn' : 'pass'} className="shrink-0">
+                            {r.active ? t('fp.signalStatus.exposed') : t('fp.signalStatus.protected')}
+                          </Badge>
                         </li>
                       ))}
                   </ul>
@@ -465,27 +497,37 @@ export default function FingerprintPage() {
                       .map((r) => (
                         <li
                           key={r.id}
-                          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 ${
+                          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 ${
                             r.active
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-[var(--text)]'
                               : 'border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--text-muted)]'
                           }`}
                         >
-                          {r.active ? (
-                            <ShieldCheck
-                              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Info
-                              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>{t(`fp.rule.${r.id}` as TranslationKey)}</span>
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            {r.active ? (
+                              <ShieldCheck
+                                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Info
+                                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{t(`fp.rule.${r.id}` as TranslationKey)}</span>
+                          </div>
+                          <Badge tone={r.active ? 'pass' : 'neutral'} className="shrink-0">
+                            {r.active ? t('fp.signalStatus.detected') : t('fp.signalStatus.notDetected')}
+                          </Badge>
                         </li>
                       ))}
                   </ul>
+
+                  <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                    <span>{t('fp.reduceToLowNote')}</span>
+                  </div>
                 </Card>
               </div>
             )}

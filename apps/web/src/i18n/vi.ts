@@ -326,17 +326,43 @@ export const vi = {
   'fp.rememberToggle': 'Ghi nhớ để so sánh lần sau',
   'fp.clearStored': 'Xóa',
   'fp.clearedToast': 'Đã xóa mã dấu vân tay đã lưu',
-  'fp.compareSame': 'Giống lần trước → các website có thể nhận ra bạn qua các lần truy cập.',
+  'fp.compareSame':
+    'Mã vân tay giống lần trước → website có thể nhận ra bạn qua các lần truy cập mà không cần cookie.',
   'fp.compareDiff': 'Khác lần trước → trình duyệt có thể đang ngẫu nhiên hóa fingerprint.',
   'fp.compareSaved': 'Đã lưu mã hiện tại trong trình duyệt này để đối chiếu ở lần mở sau.',
+  'fp.trackVsConsNote':
+    'Độ nhất quán và độ dễ bị theo dõi là hai thước đo khác nhau: trình duyệt nhất quán (không mâu thuẫn) vẫn có thể rất dễ bị nhận diện nếu để lộ canvas, WebGL, audio, phông chữ…',
   'fp.tabTrackability': 'Độ dễ bị theo dõi',
   'fp.tabConsistency': 'Độ nhất quán ({warns})',
   'fp.tabAutomation': 'Tín hiệu tự động hóa ({count})',
   'fp.tabAll': 'Tất cả thông số ({count})',
   'fp.tabsAria': 'Các phần báo cáo dấu vân tay',
   'fp.whyLevelHeading': 'Vì sao mức này?',
-  'fp.exposedHeading': 'Tín hiệu nhận diện đang lộ',
+  'fp.exposedHeading': 'Tín hiệu góp phần nhận diện trình duyệt',
   'fp.protectionsHeading': 'Cơ chế bảo vệ phát hiện được',
+  'fp.signalStatus.exposed': 'Đang lộ',
+  'fp.signalStatus.protected': 'Có bảo vệ / Ẩn',
+  'fp.signalStatus.detected': 'Đã bật',
+  'fp.signalStatus.notDetected': 'Chưa phát hiện',
+  'fp.reduceToLowNote': 'Để giảm xuống mức Thấp: Firefox resistFingerprinting, Brave, Tor Browser.',
+  'fp.sig.canvas_exposed.title': 'Canvas 2D',
+  'fp.sig.canvas_exposed.why':
+    'Mỗi GPU, trình điều khiển và phông chữ hệ thống vẽ chữ/hình trên canvas hơi khác nhau vài pixel — tạo ra mã băm ổn định để nhận diện thiết bị.',
+  'fp.sig.webgl_exposed.title': 'WebGL (GPU / Trình kết xuất)',
+  'fp.sig.webgl_exposed.why':
+    'Tên card đồ họa và tập mở rộng WebGL thu hẹp nhanh cấu hình phần cứng cụ thể của máy bạn.',
+  'fp.sig.audio_exposed.title': 'Audio (OfflineAudioContext)',
+  'fp.sig.audio_exposed.why':
+    'Cách bộ xử lý âm thanh tính toán dấu phẩy động khác nhau nhẹ giữa các nền tảng, tạo ra chữ ký âm thanh đặc trưng.',
+  'fp.sig.fonts_many.title': 'Phông chữ cài đặt',
+  'fp.sig.fonts_many.why':
+    'Tập hợp phông chữ hệ thống và phần mềm đã cài phản ánh hệ điều hành, ngôn ngữ và ứng dụng bạn dùng.',
+  'fp.sig.hardware_exposed.title': 'Phần cứng (CPU / RAM)',
+  'fp.sig.hardware_exposed.why':
+    'Số luồng CPU và dung lượng bộ nhớ kết hợp cùng kích thước màn hình làm tăng độ phân biệt giữa các thiết bị.',
+  'fp.sig.uach_high_entropy.title': 'User-Agent Client Hints độ chi tiết cao',
+  'fp.sig.uach_high_entropy.why':
+    'Tiết lộ phiên bản hệ điều hành chi tiết, kiến trúc CPU và danh sách phiên bản trình duyệt đầy đủ.',
   'fp.rule.canvas_exposed': 'Canvas 2D ổn định giữa 2 lần vẽ (có thể dùng để phân biệt trình duyệt)',
   'fp.rule.webgl_exposed': 'WebGL để lộ tên card đồ họa / trình kết xuất cụ thể',
   'fp.rule.audio_exposed': 'OfflineAudioContext ổn định giữa 2 lần tạo mẫu',
