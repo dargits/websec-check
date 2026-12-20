@@ -1,25 +1,19 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import type { Finding, FindingFix } from '@websec/shared';
 import { en, enStructured } from './en';
 import { localizeFindingItem } from './findings';
+import {
+  extractLocaleFromPath,
+  localizePath,
+  readPreferredLocale,
+  savePreferredLocale,
+  switchLocaleInPath,
+  type Locale,
+} from './routing';
 import { vi, viStructured, type StructuredDict, type TranslationKey, type Translations } from './vi';
 
-export type Locale = 'vi' | 'en';
-
-const STORAGE_KEY = 'websec-lang';
-
-function readInitialLocale(): Locale {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'vi' || saved === 'en') return saved;
-  } catch {
-    // ignore storage errors
-  }
-  if (typeof navigator !== 'undefined' && navigator.language) {
-    return navigator.language.toLowerCase().startsWith('vi') ? 'vi' : 'en';
-  }
-  return 'vi';
-}
+export type { Locale } from './routing';
 
 const DICTS: Record<Locale, Translations> = { vi, en };
 const STRUCTURED: Record<Locale, StructuredDict> = { vi: viStructured, en: enStructured };
@@ -34,6 +28,7 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
 export interface I18nContextValue {
   locale: Locale;
   setLocale: (next: Locale) => void;
+  localePath: (path: string) => string;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   dict: StructuredDict;
   formatDate: (iso: string) => string;
@@ -45,20 +40,28 @@ export interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(readInitialLocale);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // The URL `:lang` segment is the single source of truth for the active language.
+  const locale: Locale = extractLocaleFromPath(location.pathname) ?? readPreferredLocale();
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      savePreferredLocale(next);
+      const target = switchLocaleInPath(location.pathname, location.search, location.hash, next);
+      if (target !== `${location.pathname}${location.search}${location.hash}`) {
+        navigate(target, { state: { preserveScroll: true } });
+      }
+    },
+    [location.hash, location.pathname, location.search, navigate],
+  );
+
+  const localePath = useCallback((path: string) => localizePath(locale, path), [locale]);
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(DICTS[locale][key], vars),
@@ -92,7 +95,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (code) {
         const key = `err.${code}` as TranslationKey;
         if (key in DICTS[locale]) {
-          // For Vietnamese, prefer specific server reason when provided (e.g. exact SSRF reason)
           if (locale === 'vi' && fallbackMessage && (code === 'URL_NOT_ALLOWED' || code === 'INVALID_URL')) {
             return fallbackMessage;
           }
@@ -111,6 +113,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       value={{
         locale,
         setLocale,
+        localePath,
         t,
         dict: STRUCTURED[locale],
         formatDate,

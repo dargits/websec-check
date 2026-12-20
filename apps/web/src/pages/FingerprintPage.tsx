@@ -107,7 +107,7 @@ function ConsistencyIcon({ status }: { status: ConsistencyStatus }) {
 }
 
 export default function FingerprintPage() {
-  const { t } = useI18n();
+  const { t, localePath } = useI18n();
   const { showToast } = useToast();
   const [runId, setRunId] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -662,7 +662,7 @@ export default function FingerprintPage() {
               </ul>
               <div className="mt-4 border-t border-[var(--border)] pt-3">
                 <Link
-                  to="/privacy"
+                  to={localePath('/privacy')}
                   className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[var(--badge-accent-text)] hover:underline"
                 >
                   <span>{t('fp.crossPrivacy')}</span>

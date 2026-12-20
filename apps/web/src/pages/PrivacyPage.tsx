@@ -71,7 +71,7 @@ function FixAccordion({ title, children }: { title: string; children: ReactNode 
 
 export function PrivacyPage() {
   const { showToast } = useToast();
-  const { t, localizeError } = useI18n();
+  const { t, localePath, localizeError } = useI18n();
   const [runId, setRunId] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
@@ -467,7 +467,7 @@ export function PrivacyPage() {
               </p>
               <div className="mt-3">
                 <Link
-                  to="/fingerprint"
+                  to={localePath('/fingerprint')}
                   className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--badge-accent-text)] hover:underline"
                 >
                   <span>{t('privacy.crossFingerprint')}</span>

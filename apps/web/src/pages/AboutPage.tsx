@@ -5,7 +5,7 @@ import { Card } from '../components/ui/Card';
 import { useI18n } from '../i18n/context';
 
 export function AboutPage() {
-  const { t, dict } = useI18n();
+  const { t, dict, localePath } = useI18n();
 
   return (
     <div>
@@ -172,7 +172,7 @@ export function AboutPage() {
                 </p>
                 <div className="mt-4">
                   <Link
-                    to="/"
+                    to={localePath('/')}
                     className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--badge-accent-text)] hover:underline"
                   >
                     <span>{t('about.contactCta')}</span>

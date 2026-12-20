@@ -38,6 +38,24 @@ export const vi = {
   'common.unknown': 'Không xác định',
   'common.backHome': 'Về trang chủ',
   'common.scanAnother': 'Quét website khác',
+  'common.backToTop': 'Lên đầu trang',
+
+  'seo.home.title': 'WebSec Check — Kiểm tra bảo mật website & quyền riêng tư',
+  'seo.home.desc':
+    'Kiểm tra thụ động HTTPS, header bảo mật, cookie và nội dung hỗn hợp bằng trình duyệt thực — nhận điểm A–F kèm hướng dẫn khắc phục.',
+  'seo.privacy.title': 'Kiểm tra quyền riêng tư trình duyệt — WebSec Check',
+  'seo.privacy.desc':
+    'Kiểm tra địa chỉ IP công khai, nhà mạng, rò rỉ WebRTC (VPN/proxy) và tính nhất quán múi giờ ngay trên trình duyệt.',
+  'seo.fingerprint.title': 'Báo cáo dấu vân tay trình duyệt — WebSec Check',
+  'seo.fingerprint.desc':
+    'Xem mọi website có thể đọc gì về trình duyệt của bạn (Canvas, WebGL, Audio, phông chữ, độ nhất quán) — chạy 100% cục bộ.',
+  'seo.about.title': 'Phương pháp chấm điểm & Bảo mật — WebSec Check',
+  'seo.about.desc':
+    'Tìm hiểu thang điểm 100, kiến trúc chống SSRF 4 lớp, Chromium sandbox và cam kết không lưu dữ liệu của WebSec Check.',
+  'seo.result.title': 'Kết quả quét bảo mật — WebSec Check',
+  'seo.result.desc': 'Báo cáo chi tiết điểm bảo mật A–F và hướng dẫn cấu hình cho Nginx, Apache, Express.',
+  'seo.notFound.title': 'Không tìm thấy trang — WebSec Check',
+  'seo.notFound.desc': 'Đường dẫn bạn truy cập không tồn tại hoặc kết quả quét đã hết hạn.',
 
   'grade.A': 'Rất tốt',
   'grade.B': 'Khá tốt',

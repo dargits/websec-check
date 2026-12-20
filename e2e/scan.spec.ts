@@ -6,7 +6,7 @@ test.describe('Website security scan E2E', () => {
     await page.getByLabel('Địa chỉ website (URL)').fill('https://127.0.0.1:4101/');
     await page.getByRole('main').getByRole('button', { name: 'Quét ngay' }).click();
 
-    await expect(page).toHaveURL(/\/r\/[A-Za-z0-9_-]{12}$/);
+    await expect(page).toHaveURL(/\/(?:vi|en)\/r\/[A-Za-z0-9_-]{12}$/);
     await expect(page.getByTestId('grade-badge')).toHaveText('A', { timeout: 25_000 });
     await expect(page.getByTestId('score-value')).toHaveText('100');
   });
@@ -16,7 +16,7 @@ test.describe('Website security scan E2E', () => {
     await page.getByLabel('Địa chỉ website (URL)').fill('http://127.0.0.1:4103/');
     await page.getByRole('main').getByRole('button', { name: 'Quét ngay' }).click();
 
-    await expect(page).toHaveURL(/\/r\/[A-Za-z0-9_-]{12}$/);
+    await expect(page).toHaveURL(/\/(?:vi|en)\/r\/[A-Za-z0-9_-]{12}$/);
     await expect(page.getByTestId('grade-badge')).toHaveText('F', { timeout: 25_000 });
     await expect(page.getByTestId('finding-csp.present')).toContainText(
       'Thiếu header Content-Security-Policy',
@@ -34,7 +34,7 @@ test.describe('Website security scan E2E', () => {
     await page.getByLabel('Địa chỉ website (URL)').fill('http://127.0.0.1:4104/');
     await page.getByRole('main').getByRole('button', { name: 'Quét ngay' }).click();
 
-    await expect(page).toHaveURL(/\/r\/[A-Za-z0-9_-]{12}$/);
+    await expect(page).toHaveURL(/\/(?:vi|en)\/r\/[A-Za-z0-9_-]{12}$/);
     await expect(page.getByTestId('scan-failed')).toBeVisible({ timeout: 25_000 });
     await expect(page.getByTestId('scan-failed')).toContainText('bị chặn');
   });

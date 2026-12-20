@@ -13,7 +13,7 @@ export function ScanProgress({
   position?: number;
   elapsedSec: number;
 }) {
-  const { t } = useI18n();
+  const { t, localePath } = useI18n();
 
   const steps = [
     position ? t('progress.step0Pos', { pos: position }) : t('progress.step0'),
@@ -104,7 +104,7 @@ export function ScanProgress({
       <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
         <span>{t('progress.eta')}</span>
         <Link
-          to="/"
+          to={localePath('/')}
           className="inline-flex min-h-[40px] items-center gap-1.5 font-medium text-[var(--text)] hover:text-cyan-400"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

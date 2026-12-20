@@ -40,6 +40,25 @@ export const en: Translations = {
   'common.unknown': 'Unknown',
   'common.backHome': 'Back to home',
   'common.scanAnother': 'Scan another site',
+  'common.backToTop': 'Back to top',
+
+  'seo.home.title': 'WebSec Check — Website Security Scanner & Browser Privacy',
+  'seo.home.desc':
+    'Passively inspect HTTPS, security headers, cookies, and mixed content in a real browser — get an A–F grade with server fixes.',
+  'seo.privacy.title': 'Browser Privacy Check — WebSec Check',
+  'seo.privacy.desc':
+    'Inspect your public IP, ISP/ASN, WebRTC leaks (VPN/proxy), and timezone consistency directly in your browser.',
+  'seo.fingerprint.title': 'Browser Fingerprint Report — WebSec Check',
+  'seo.fingerprint.desc':
+    'See what websites can learn about your browser without permission (Canvas, WebGL, Audio, fonts, consistency) — 100% client-side.',
+  'seo.about.title': 'Methodology & Security — WebSec Check',
+  'seo.about.desc':
+    '100-point scoring methodology, 4-layer SSRF defense, Chromium sandbox, and zero data retention guarantees.',
+  'seo.result.title': 'Security Scan Report — WebSec Check',
+  'seo.result.desc':
+    'Detailed A–F website security report with copy-paste fixes for Nginx, Apache, and Express.',
+  'seo.notFound.title': 'Page Not Found — WebSec Check',
+  'seo.notFound.desc': 'The URL you visited does not exist or the scan report has expired.',
 
   'grade.A': 'Excellent',
   'grade.B': 'Good',
