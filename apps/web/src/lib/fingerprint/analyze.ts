@@ -207,16 +207,23 @@ export async function analyzeFingerprint(signals: CollectedSignals): Promise<Fin
     evidence: `${signals.locale.languages.join(', ') || '—'}${ipCountryCode ? ` · IP=${ipCountryCode}` : ''}`,
   });
 
-  // 6. Intl locale vs navigator.language
+  // 6. Intl locale vs navigator.languages (UI language can legitimately differ from content languages)
   const baseLang = (l: string) => l.toLowerCase().split(/[-_]/)[0] ?? '';
-  if (!signals.locale.language || !signals.locale.intlLocale) {
+  const preferredLangs =
+    signals.locale.languages.length > 0
+      ? signals.locale.languages
+      : signals.locale.language
+        ? [signals.locale.language]
+        : [];
+  if (preferredLangs.length === 0 || !signals.locale.intlLocale) {
     consistency.push({ id: 'intl_language', status: 'unsupported' });
   } else {
-    const match = baseLang(signals.locale.language) === baseLang(signals.locale.intlLocale);
+    const intlBase = baseLang(signals.locale.intlLocale);
+    const match = preferredLangs.some((lang) => baseLang(lang) === intlBase);
     consistency.push({
       id: 'intl_language',
-      status: match ? 'pass' : 'warn',
-      evidence: `navigator=${signals.locale.language}, Intl=${signals.locale.intlLocale}`,
+      status: match ? 'pass' : 'info',
+      evidence: `Intl=${signals.locale.intlLocale}, navigator.languages=[${preferredLangs.join(', ')}]`,
     });
   }
 

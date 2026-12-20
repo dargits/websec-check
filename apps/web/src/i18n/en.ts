@@ -354,7 +354,9 @@ export const en: Translations = {
   'fp.check.mobile_input': 'Mobile UA vs touch points, pointer type, and screen size',
   'fp.check.timezone_ip': 'Browser timezone vs IP address country timezones',
   'fp.check.language_ip': 'Browser languages vs IP country (info only)',
-  'fp.check.intl_language': 'Intl locale vs navigator.language',
+  'fp.check.intl_language': 'Intl locale vs navigator.languages',
+  'fp.check.intl_language.infoNote':
+    'The browser UI language (Intl) can differ from your preferred content languages (navigator.languages) — this is completely normal.',
   'fp.check.webrtc_ip': 'WebRTC public IP vs HTTP IP',
   'fp.check.screen_sanity': 'Screen dimensions and devicePixelRatio sanity',
   'fp.checkStatus.pass': 'Consistent',

@@ -353,7 +353,9 @@ export const vi = {
   'fp.check.mobile_input': 'Chế độ di động so với cảm ứng, con trỏ và kích thước màn hình',
   'fp.check.timezone_ip': 'Múi giờ trình duyệt so với quốc gia của địa chỉ IP',
   'fp.check.language_ip': 'Ngôn ngữ trình duyệt so với quốc gia của IP (tham khảo)',
-  'fp.check.intl_language': 'Ngôn ngữ Intl so với navigator.language',
+  'fp.check.intl_language': 'Ngôn ngữ Intl so với navigator.languages',
+  'fp.check.intl_language.infoNote':
+    'Ngôn ngữ giao diện trình duyệt (Intl) có thể khác với danh sách ngôn ngữ nội dung ưa thích (navigator.languages) — đây là thiết lập bình thường.',
   'fp.check.webrtc_ip': 'IP công khai qua WebRTC so với IP HTTP',
   'fp.check.screen_sanity': 'Tính hợp lý của kích thước màn hình và tỷ lệ điểm ảnh (DPR)',
   'fp.checkStatus.pass': 'Nhất quán',
