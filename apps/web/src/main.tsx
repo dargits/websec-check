@@ -6,6 +6,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import { App } from './App';
 import { ToastProvider } from './components/ui/Toast';
+import { I18nProvider } from './i18n/context';
 import { ThemeProvider } from './lib/theme';
 import './index.css';
 
@@ -16,9 +17,11 @@ createRoot(rootEl).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
+        <I18nProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </I18nProvider>
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { useI18n } from '../i18n/context';
 import { useTheme } from '../lib/theme';
 import { Button } from './ui/Button';
 import { Logo } from './ui/Logo';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Quét website', end: true },
-  { to: '/privacy', label: 'Kiểm tra trình duyệt', end: false },
-  { to: '/about', label: 'Phương pháp', end: false },
-];
 
 function GitHubIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
@@ -19,13 +14,56 @@ function GitHubIcon({ className = 'h-5 w-5' }: { className?: string }) {
   );
 }
 
+function LanguageSwitcher() {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <div
+      role="group"
+      aria-label={t('nav.langAria')}
+      className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-semibold"
+    >
+      <button
+        type="button"
+        aria-pressed={locale === 'vi'}
+        onClick={() => setLocale('vi')}
+        className={`min-h-[34px] min-w-[34px] cursor-pointer rounded-lg px-2 transition-colors ${
+          locale === 'vi'
+            ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+        }`}
+      >
+        VI
+      </button>
+      <button
+        type="button"
+        aria-pressed={locale === 'en'}
+        onClick={() => setLocale('en')}
+        className={`min-h-[34px] min-w-[34px] cursor-pointer rounded-lg px-2 transition-colors ${
+          locale === 'en'
+            ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+        }`}
+      >
+        EN
+      </button>
+    </div>
+  );
+}
+
 export function Layout() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const navItems = [
+    { to: '/', label: t('nav.scan'), end: true },
+    { to: '/privacy', label: t('nav.privacy'), end: false },
+    { to: '/about', label: t('nav.about'), end: false },
+  ];
 
   // Close mobile menu on route change
   const [prevPath, setPrevPath] = useState(location.pathname);
@@ -84,7 +122,7 @@ export function Layout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-[var(--surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--text)] focus:shadow-lg"
       >
-        Bỏ qua đến nội dung chính
+        {t('nav.skip')}
       </a>
 
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
@@ -98,8 +136,8 @@ export function Layout() {
           </NavLink>
 
           {/* Desktop navigation */}
-          <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => (
+          <nav aria-label={t('nav.mainAria')} className="hidden items-center gap-1 md:flex">
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -119,44 +157,46 @@ export function Layout() {
 
           {/* Desktop actions */}
           <div className="hidden items-center gap-2 md:flex">
+            <LanguageSwitcher />
             <a
               href="https://github.com/dargits/websec-check"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Mã nguồn trên GitHub"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+              aria-label={t('nav.githubAria')}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
             >
               <GitHubIcon className="h-5 w-5" />
             </a>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+              aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
             >
               {theme === 'dark' ? (
-                <Sun className="h-5 w-5" aria-hidden="true" />
+                <Sun className="theme-icon-spin h-5 w-5" aria-hidden="true" />
               ) : (
-                <Moon className="h-5 w-5" aria-hidden="true" />
+                <Moon className="theme-icon-spin h-5 w-5" aria-hidden="true" />
               )}
             </button>
             <Button size="sm" onClick={handleScanNow}>
-              Quét ngay
+              {t('nav.scanNow')}
             </Button>
           </div>
 
           {/* Mobile controls */}
           <div className="flex items-center gap-1 md:hidden">
+            <LanguageSwitcher />
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
               className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
             >
               {theme === 'dark' ? (
-                <Sun className="h-5 w-5" aria-hidden="true" />
+                <Sun className="theme-icon-spin h-5 w-5" aria-hidden="true" />
               ) : (
-                <Moon className="h-5 w-5" aria-hidden="true" />
+                <Moon className="theme-icon-spin h-5 w-5" aria-hidden="true" />
               )}
             </button>
             <button
@@ -164,7 +204,7 @@ export function Layout() {
               type="button"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
-              aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+              aria-label={menuOpen ? t('nav.menuClose') : t('nav.menuOpen')}
               onClick={() => setMenuOpen((v) => !v)}
               className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-2)]"
             >
@@ -184,8 +224,8 @@ export function Layout() {
             ref={menuRef}
             className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 md:hidden"
           >
-            <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => (
+            <nav aria-label={t('nav.mobileAria')} className="flex flex-col gap-1">
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -211,9 +251,9 @@ export function Layout() {
                 <GitHubIcon className="h-4 w-4" />
                 <span>GitHub</span>
               </a>
-              <div className="mt-2 pt-2 border-t border-[var(--border)]">
+              <div className="mt-2 border-t border-[var(--border)] pt-2">
                 <Button className="w-full" onClick={handleScanNow}>
-                  Quét ngay
+                  {t('nav.scanNow')}
                 </Button>
               </div>
             </nav>
@@ -236,27 +276,26 @@ export function Layout() {
                 <Logo size={26} />
                 <span>WebSec Check</span>
               </Link>
-              <p className="mt-3 max-w-md text-sm text-[var(--text-muted)]">
-                Công cụ mã nguồn mở kiểm tra cấu hình bảo mật website thụ động (A–F) và quyền riêng tư trình
-                duyệt — nhanh, minh bạch, dành cho cả người không chuyên.
-              </p>
+              <p className="mt-3 max-w-md text-sm text-[var(--text-muted)]">{t('footer.desc')}</p>
               <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 text-xs text-[var(--text-muted)]">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Không lưu IP, không lưu nội dung trang</span>
+                <span>{t('footer.privacyPill')}</span>
               </div>
             </div>
 
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text)]">Công cụ</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text)]">
+                {t('footer.toolsHeading')}
+              </h2>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link to="/" className="text-[var(--text-muted)] hover:text-[var(--text)]">
-                    Quét website
+                    {t('nav.scan')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/privacy" className="text-[var(--text-muted)] hover:text-[var(--text)]">
-                    Kiểm tra trình duyệt
+                    {t('nav.privacy')}
                   </Link>
                 </li>
               </ul>
@@ -264,12 +303,12 @@ export function Layout() {
 
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text)]">
-                Tài liệu &amp; Mã nguồn
+                {t('footer.docsHeading')}
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link to="/about" className="text-[var(--text-muted)] hover:text-[var(--text)]">
-                    Phương pháp chấm điểm
+                    {t('footer.methodology')}
                   </Link>
                 </li>
                 <li>
@@ -279,7 +318,7 @@ export function Layout() {
                     rel="noopener noreferrer"
                     className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   >
-                    Chính sách bảo mật (SECURITY)
+                    {t('footer.security')}
                   </a>
                 </li>
                 <li>
@@ -289,7 +328,7 @@ export function Layout() {
                     rel="noopener noreferrer"
                     className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   >
-                    GitHub Repository
+                    {t('footer.github')}
                   </a>
                 </li>
               </ul>
@@ -297,9 +336,9 @@ export function Layout() {
           </div>
 
           <div className="mt-10 flex flex-col justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
-            <p>© 2026 Bàn Hữu Sự · Giấy phép MIT</p>
+            <p>{t('footer.copyright')}</p>
             <p>
-              Định vị IP:{' '}
+              {t('footer.geoip')}{' '}
               <a
                 href="https://db-ip.com"
                 target="_blank"

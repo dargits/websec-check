@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkTimezoneConsistency, countryFlag } from './consistency.js';
-import { evaluateWebRtc, parseIceCandidate } from './webrtc.js';
+import { evaluateWebRtc, isPrivateOrReservedIp, parseIceCandidate } from './webrtc.js';
 
 describe('parseIceCandidate', () => {
   it('parses host IPv4, IPv6, mDNS, srflx and relay candidates', () => {
@@ -85,6 +85,23 @@ describe('evaluateWebRtc', () => {
     ];
     const res = evaluateWebRtc(candidates, '203.0.113.10', 4, true);
     expect(res.srflxStatus).toBe('info');
+    expect(res.issues).toHaveLength(0);
+  });
+
+  it('does not flag a false leak when HTTP IP is private/reserved (e.g. 172.18.0.1)', () => {
+    expect(isPrivateOrReservedIp('172.18.0.1')).toBe(true);
+    expect(isPrivateOrReservedIp('127.0.0.1')).toBe(true);
+    expect(isPrivateOrReservedIp('fe80::1')).toBe(true);
+    expect(isPrivateOrReservedIp('203.0.113.7')).toBe(false);
+    expect(isPrivateOrReservedIp('2606:4700::1')).toBe(false);
+
+    const candidates = [
+      parseIceCandidate('candidate:1 1 udp 1 203.0.113.7 5001 typ srflx raddr 0.0.0.0 rport 0')!,
+    ];
+    const res = evaluateWebRtc(candidates, '172.18.0.1', 4, true);
+    expect(res.httpIpIsPrivate).toBe(true);
+    expect(res.srflxStatus).toBe('info');
+    expect(res.srflxKind).toBe('private_http_ip');
     expect(res.issues).toHaveLength(0);
   });
 });

@@ -8,14 +8,23 @@ export interface ParsedCandidate {
   family: 4 | 6 | null;
 }
 
+export type HostKind = 'blocked' | 'exposed_local' | 'mdns_hidden' | 'none';
+export type SrflxKind =
+  'blocked' | 'private_http_ip' | 'leak' | 'match' | 'diff_family' | 'found_no_http' | 'none';
+
 export interface WebRtcEvaluation {
   available: boolean;
   candidates: ParsedCandidate[];
+  httpIpIsPrivate: boolean;
   hostStatus: 'ok' | 'warn' | 'none';
+  hostKind: HostKind;
+  exposedLocalIps: string[];
   hostMessage: string;
   srflxStatus: 'ok' | 'warn' | 'info' | 'none';
+  srflxKind: SrflxKind;
+  srflxIps: string[];
   srflxMessage: string;
-  issues: string[];
+  issues: ('local_ip' | 'srflx_leak')[];
 }
 
 const STUN_SERVERS: RTCIceServer[] = [
@@ -33,6 +42,45 @@ export function ipFamilyOf(address: string): 4 | 6 | null {
 }
 
 /**
+ * Returns true if `ip` is a private, loopback, link-local, CGNAT, ULA, or
+ * unspecified address (i.e. NOT a routable public client IP).
+ * Used on `/privacy` to avoid false WebRTC leak warnings if a proxy/local setup
+ * reports an internal IP like `172.18.0.1` or `127.0.0.1`.
+ */
+export function isPrivateOrReservedIp(raw: string | null | undefined): boolean {
+  if (!raw) return true;
+  const ip = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  if (!ip) return true;
+
+  if (IPV4_RE.test(ip)) {
+    const parts = ip.split('.').map(Number);
+    const [a = 0, b = 0] = parts;
+    if (parts.some((n) => n < 0 || n > 255)) return true;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+    if (a === 169 && b === 254) return true; // link-local
+    if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918
+    if (a === 192 && b === 168) return true; // RFC1918
+    if (a >= 224) return true; // multicast / reserved
+    return false;
+  }
+
+  if (ip.includes(':')) {
+    if (ip === '::' || ip === '::1') return true;
+    if (ip.startsWith('::ffff:')) return isPrivateOrReservedIp(ip.slice(7));
+    if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // ULA fc00::/7
+    if (/^fe[89ab]/.test(ip)) return true; // link-local fe80::/10
+    if (ip.startsWith('ff')) return true; // multicast
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Parse a single ICE candidate SDP line, e.g.:
  * `candidate:123 1 udp 2122260223 192.168.1.5 54321 typ host generation 0`
  */
@@ -40,7 +88,6 @@ export function parseIceCandidate(raw: string): ParsedCandidate | null {
   const cleaned = raw.trim().replace(/^a=/, '');
   if (!cleaned.startsWith('candidate:')) return null;
   const parts = cleaned.split(/\s+/);
-  // 0: foundation, 1: component, 2: protocol, 3: priority, 4: address, 5: port, 6: "typ", 7: type
   if (parts.length < 8 || parts[6] !== 'typ') return null;
   const protocol = (parts[2] ?? '').toLowerCase();
   const address = (parts[4] ?? '').trim().toLowerCase();
@@ -61,6 +108,8 @@ export function parseIceCandidate(raw: string): ParsedCandidate | null {
 
 /**
  * Evaluate collected ICE candidates against the HTTP IP observed by `/api/ip` (§7).
+ * When the HTTP IP is private/reserved (e.g. Docker bridge or localhost), skips
+ * comparing srflx against it so we never show a false VPN leak warning.
  */
 export function evaluateWebRtc(
   candidates: ParsedCandidate[],
@@ -68,47 +117,63 @@ export function evaluateWebRtc(
   httpFamily: 4 | 6 | null,
   available: boolean,
 ): WebRtcEvaluation {
+  const httpIpIsPrivate = isPrivateOrReservedIp(httpIp);
+
   if (!available || candidates.length === 0) {
     return {
       available,
       candidates,
+      httpIpIsPrivate,
       hostStatus: 'ok',
+      hostKind: 'blocked',
+      exposedLocalIps: [],
       hostMessage: 'WebRTC đã bị chặn hoặc tắt — không có địa chỉ nào bị lộ qua WebRTC.',
       srflxStatus: 'ok',
+      srflxKind: 'blocked',
+      srflxIps: [],
       srflxMessage: 'WebRTC đã bị chặn hoặc tắt.',
       issues: [],
     };
   }
 
-  const issues: string[] = [];
+  const issues: ('local_ip' | 'srflx_leak')[] = [];
 
   // 1. Evaluate `host` candidates (local IP vs mDNS)
   const hostCandidates = candidates.filter((c) => c.type === 'host');
   const exposedLocal = hostCandidates.filter((c) => !c.isMdns && c.family !== null);
+  const exposedLocalIps = [...new Set(exposedLocal.map((c) => c.address))];
   const mdnsOnly = hostCandidates.length > 0 && exposedLocal.length === 0;
 
   let hostStatus: WebRtcEvaluation['hostStatus'] = 'none';
+  let hostKind: HostKind = 'none';
   let hostMessage = 'Không có candidate nội bộ (host).';
 
-  if (exposedLocal.length > 0) {
+  if (exposedLocalIps.length > 0) {
     hostStatus = 'warn';
-    const uniqueIps = [...new Set(exposedLocal.map((c) => c.address))];
-    hostMessage = `Trình duyệt để lộ địa chỉ IP nội bộ: ${uniqueIps.join(', ')}.`;
-    issues.push('WebRTC để lộ địa chỉ IP mạng nội bộ (LAN).');
+    hostKind = 'exposed_local';
+    hostMessage = `Trình duyệt để lộ địa chỉ IP nội bộ: ${exposedLocalIps.join(', ')}.`;
+    issues.push('local_ip');
   } else if (mdnsOnly) {
     hostStatus = 'ok';
+    hostKind = 'mdns_hidden';
     hostMessage = 'Trình duyệt đã ẩn IP nội bộ bằng mDNS (.local).';
   }
 
   // 2. Evaluate `srflx` candidates (public IP via STUN vs HTTP IP)
   const srflxCandidates = candidates.filter((c) => c.type === 'srflx');
+  const uniqueSrflx = [...new Set(srflxCandidates.map((c) => c.address))];
   const normalizedHttp = httpIp?.trim().toLowerCase() ?? null;
 
   let srflxStatus: WebRtcEvaluation['srflxStatus'] = 'none';
+  let srflxKind: SrflxKind = 'none';
+  let srflxIps: string[] = uniqueSrflx;
   let srflxMessage = 'Không phát hiện IP công khai từ máy chủ STUN (srflx).';
 
-  if (srflxCandidates.length > 0 && normalizedHttp) {
-    const uniqueSrflx = [...new Set(srflxCandidates.map((c) => c.address))];
+  if (httpIpIsPrivate) {
+    srflxStatus = 'info';
+    srflxKind = 'private_http_ip';
+    srflxMessage = 'Không xác định được IP công khai qua HTTP nên chưa thể đối chiếu rò rỉ WebRTC.';
+  } else if (srflxCandidates.length > 0 && normalizedHttp) {
     const sameFamilyDifferent = srflxCandidates.filter(
       (c) => c.address !== normalizedHttp && httpFamily !== null && c.family === httpFamily,
     );
@@ -119,28 +184,38 @@ export function evaluateWebRtc(
 
     if (sameFamilyDifferent.length > 0) {
       srflxStatus = 'warn';
-      const leaked = [...new Set(sameFamilyDifferent.map((c) => c.address))];
-      srflxMessage = `WebRTC để lộ IP khác với IP website thấy (${leaked.join(', ')}) — VPN/proxy có thể đang bị rò rỉ.`;
-      issues.push('WebRTC để lộ IP công khai khác với IP HTTP (nguy cơ rò rỉ VPN/proxy).');
+      srflxKind = 'leak';
+      srflxIps = [...new Set(sameFamilyDifferent.map((c) => c.address))];
+      srflxMessage = `WebRTC để lộ IP khác với IP website thấy (${srflxIps.join(', ')}) — VPN/proxy có thể đang bị rò rỉ.`;
+      issues.push('srflx_leak');
     } else if (uniqueSrflx.includes(normalizedHttp)) {
       srflxStatus = 'ok';
+      srflxKind = 'match';
+      srflxIps = [normalizedHttp];
       srflxMessage = `IP từ WebRTC (${normalizedHttp}) trùng khớp với IP HTTP.`;
     } else if (diffFamilyOnly.length > 0) {
       srflxStatus = 'info';
-      const others = [...new Set(diffFamilyOnly.map((c) => c.address))];
-      srflxMessage = `WebRTC trả về IP thuộc họ giao thức khác (${others.join(', ')}) so với IP HTTP (IPv${httpFamily}). Điều này thường do mạng dual-stack IPv4/IPv6 và không hẳn là rò rỉ VPN.`;
+      srflxKind = 'diff_family';
+      srflxIps = [...new Set(diffFamilyOnly.map((c) => c.address))];
+      srflxMessage = `WebRTC trả về IP thuộc họ giao thức khác (${srflxIps.join(', ')}) so với IP HTTP (IPv${httpFamily}). Điều này thường do mạng dual-stack IPv4/IPv6 và không hẳn là rò rỉ VPN.`;
     }
-  } else if (srflxCandidates.length > 0) {
+  } else if (uniqueSrflx.length > 0) {
     srflxStatus = 'info';
-    srflxMessage = `Phát hiện IP qua STUN: ${[...new Set(srflxCandidates.map((c) => c.address))].join(', ')}.`;
+    srflxKind = 'found_no_http';
+    srflxMessage = `Phát hiện IP qua STUN: ${uniqueSrflx.join(', ')}.`;
   }
 
   return {
     available,
     candidates,
+    httpIpIsPrivate,
     hostStatus,
+    hostKind,
+    exposedLocalIps,
     hostMessage,
     srflxStatus,
+    srflxKind,
+    srflxIps,
     srflxMessage,
     issues,
   };

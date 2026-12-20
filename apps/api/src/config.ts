@@ -44,6 +44,15 @@ const hostList = z
       .filter(Boolean),
   );
 
+const trustProxy = z
+  .string()
+  .default('loopback, uniquelocal')
+  .transform((s): string | false => {
+    const trimmed = s.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'false') return false;
+    return trimmed;
+  });
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: intIn(3001, 0, 65535),
@@ -58,6 +67,12 @@ const EnvSchema = z.object({
   BLOCKED_HOSTS: hostList,
   PUBLIC_BASE_URL: z.string().url().default('https://websec.shyit.id.vn'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /**
+   * Express `trust proxy` setting. Default `loopback, uniquelocal` trusts the
+   * host Nginx reaching the container over the Docker bridge (172.16/12 etc.).
+   * Empty string disables trusting X-Forwarded-For completely.
+   */
+  TRUST_PROXY: trustProxy,
   /** Directory with the built SPA (index.html). Optional; static serving is skipped if missing. */
   WEB_DIST_DIR: z.string().optional(),
   /** Directory with DB-IP Lite .mmdb files. */

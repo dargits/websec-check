@@ -13,6 +13,14 @@ describe('loadConfig', () => {
     expect(cfg.BLOCKED_HOSTS).toEqual([]);
     expect(cfg.SSRF_TEST_ALLOW_LOOPBACK).toBe(false);
     expect(cfg.CHROMIUM_SANDBOX).toBe(true);
+    expect(cfg.TRUST_PROXY).toBe('loopback, uniquelocal');
+  });
+
+  it('parses TRUST_PROXY and disables it when empty or false', () => {
+    expect(loadConfig({ TRUST_PROXY: '' }).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: '   ' }).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: 'loopback' }).TRUST_PROXY).toBe('loopback');
   });
 
   it('handles CHROMIUM_SANDBOX dev-only toggle and refuses disabling in production', () => {

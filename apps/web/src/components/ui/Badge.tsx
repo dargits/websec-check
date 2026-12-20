@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { FindingSeverity, FindingStatus } from '@websec/shared';
+import { useI18n } from '../../i18n/context';
 
 type BadgeTone = 'pass' | 'warn' | 'fail' | 'info' | 'high' | 'medium' | 'low' | 'neutral' | 'accent';
 
@@ -33,24 +34,12 @@ export function Badge({
   );
 }
 
-const STATUS_LABELS: Record<FindingStatus, string> = {
-  pass: 'Đạt',
-  warn: 'Cảnh báo',
-  fail: 'Lỗi',
-  info: 'Thông tin',
-};
-
-const SEVERITY_LABELS: Record<FindingSeverity, string> = {
-  high: 'Cao',
-  medium: 'Trung bình',
-  low: 'Thấp',
-  info: 'Thông tin',
-};
-
 export function StatusBadge({ status }: { status: FindingStatus }) {
-  return <Badge tone={status}>{STATUS_LABELS[status]}</Badge>;
+  const { t } = useI18n();
+  return <Badge tone={status}>{t(`status.${status}`)}</Badge>;
 }
 
 export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
-  return <Badge tone={severity}>{SEVERITY_LABELS[severity]}</Badge>;
+  const { t } = useI18n();
+  return <Badge tone={severity}>{t(`severity.${severity}`)}</Badge>;
 }

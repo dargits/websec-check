@@ -62,24 +62,27 @@ export function safeHttpHref(raw: string): string | null {
   }
 }
 
+export type UrlHintKey =
+  'url.empty' | 'url.tooLong' | 'url.schemeOnly' | 'url.noSpaces' | 'url.missingHost' | 'url.invalidFormat';
+
 /** Client-side UX hint only; the server enforces the real SSRF policy. */
-export function validateUrlHint(raw: string): string | null {
+export function validateUrlHintKey(raw: string): UrlHintKey | null {
   const trimmed = raw.trim();
-  if (!trimmed) return 'Vui lòng nhập địa chỉ website cần kiểm tra.';
-  if (trimmed.length > 2048) return 'Địa chỉ URL quá dài (tối đa 2048 ký tự).';
+  if (!trimmed) return 'url.empty';
+  if (trimmed.length > 2048) return 'url.tooLong';
   if (/^(javascript|data|file|ftp|gopher):/i.test(trimmed)) {
-    return 'Chỉ hỗ trợ địa chỉ http:// hoặc https://.';
+    return 'url.schemeOnly';
   }
-  if (/\s/.test(trimmed)) return 'Địa chỉ URL không được chứa khoảng trắng.';
+  if (/\s/.test(trimmed)) return 'url.noSpaces';
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
     const u = new URL(withScheme);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-      return 'Chỉ hỗ trợ địa chỉ http:// hoặc https://.';
+      return 'url.schemeOnly';
     }
-    if (!u.hostname) return 'Thiếu tên miền trong URL.';
+    if (!u.hostname) return 'url.missingHost';
     return null;
   } catch {
-    return 'Địa chỉ URL chưa đúng định dạng (ví dụ: example.com hoặc https://example.com).';
+    return 'url.invalidFormat';
   }
 }
