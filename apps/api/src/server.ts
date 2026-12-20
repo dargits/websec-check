@@ -6,6 +6,7 @@ import type { Logger } from 'pino';
 import { loadConfig, type Config } from './config.js';
 import { createGeoIpService, type GeoIpService } from './geoip.js';
 import { sendError } from './http-errors.js';
+import { resolveServerRoute } from './locale-redirect.js';
 import { createLogger } from './logger.js';
 import { ScanQueue } from './queue.js';
 import { createRateLimiters, type RateLimiters } from './rate-limit.js';
@@ -113,7 +114,7 @@ function resolveWebDist(config: Config): string | null {
   return candidates.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? null;
 }
 
-/** Serve the built SPA with history fallback (all non-/api GET → index.html). */
+/** Serve static assets, prerendered localized HTML, 302/301 locale redirects, and real 404s. */
 function mountSpa(app: Express, config: Config, logger: Logger): void {
   const dist = resolveWebDist(config);
   if (!dist) {
@@ -125,14 +126,53 @@ function mountSpa(app: Express, config: Config, logger: Logger): void {
     '/assets',
     express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', index: false }),
   );
-  app.use(express.static(dist, { index: false, maxAge: '1h' }));
+  // `redirect: false` prevents express.static from appending trailing slashes to
+  // prerendered directories like /vi, /en, /en/about.
+  app.use(express.static(dist, { index: false, redirect: false, maxAge: '1h' }));
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       next();
       return;
     }
+
+    const qIdx = req.originalUrl.indexOf('?');
+    const rawSearch = qIdx === -1 ? '' : req.originalUrl.slice(qIdx);
+    const action = resolveServerRoute(
+      req.path,
+      rawSearch,
+      req.headers.cookie,
+      req.headers['accept-language'],
+    );
+
+    if (action.kind === 'redirect') {
+      if (action.vary) {
+        res.setHeader('Vary', 'Accept-Language, Cookie');
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.redirect(action.status, action.location);
+      return;
+    }
+
+    if (action.kind === 'prerender') {
+      const target = path.join(dist, action.relPath);
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(fs.existsSync(target) ? target : indexHtml);
+      return;
+    }
+
+    if (action.kind === 'dynamic-result') {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.sendFile(indexHtml);
+      return;
+    }
+
+    // Real HTTP 404 with localized 404 page
+    const notFoundFile = path.join(dist, action.locale, '404.html');
+    res.status(404);
     res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(indexHtml);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.sendFile(fs.existsSync(notFoundFile) ? notFoundFile : indexHtml);
   });
 }
 

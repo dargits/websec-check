@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { Layout } from './components/Layout';
 import { Skeleton } from './components/ui/Skeleton';
@@ -37,7 +37,7 @@ function LocaleLayoutGuard() {
   return <Layout />;
 }
 
-export function App() {
+export function App({ fingerprintElement }: { fingerprintElement?: ReactNode } = {}) {
   return (
     <Routes>
       <Route path="/" element={<LegacyRedirect />} />
@@ -48,9 +48,11 @@ export function App() {
         <Route
           path="fingerprint"
           element={
-            <Suspense fallback={<RouteFallback />}>
-              <FingerprintPage />
-            </Suspense>
+            fingerprintElement ?? (
+              <Suspense fallback={<RouteFallback />}>
+                <FingerprintPage />
+              </Suspense>
+            )
           }
         />
         <Route path="about" element={<AboutPage />} />
