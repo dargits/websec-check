@@ -10,7 +10,7 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:dargits/websec-check:environment:production"
+          "token.actions.githubusercontent.com:sub": "repo:dargits@221788292/websec-check@1504288391:environment:production"
         }
       }
     }

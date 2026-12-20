@@ -105,8 +105,9 @@ WebSec Check runs Chromium with its OS sandbox **enabled** (`chromiumSandbox: tr
 ## 4. AWS IAM OIDC Role & GitHub Secrets
 
 1. Ensure the GitHub OIDC identity provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) exists in AWS IAM.
-2. Create an IAM role (e.g. `websec-github-deploy`) using:
+2. Create an IAM role (e.g. `gha-websec-deploy`) using:
    - Trust policy: `deploy/iam-trust-policy.json` (replace `<ACCOUNT_ID>`).
+     - Note on the `sub` claim: GitHub sends immutable owner/repository IDs in the format `repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:<env>` to prevent repojacking attacks (for this repository: `repo:dargits@221788292/websec-check@1504288391:environment:production`). If you fork this repository, replace `<owner>`, `<owner_id>`, `<repo>`, and `<repo_id>` with your own GitHub account/repository IDs.
    - Inline permission policy: `deploy/iam-permission-policy.json` (replace `<ACCOUNT_ID>` and `<SG_ID>`).
 3. In GitHub repository **Settings → Environments**, create an environment named `production` and add these secrets:
    - `AWS_DEPLOY_ROLE_ARN` — ARN of the OIDC role above
@@ -143,4 +144,5 @@ curl -sf http://127.0.0.1:3001/healthz
      (Only in local dev environments without user namespaces may you set `CHROMIUM_SANDBOX=false`.)
 - **OOM kills:** Confirm 2 GB swap is active (`free -h`), `SCAN_CONCURRENCY=1`, and `mem_limit: 700m` in `docker-compose.yml`.
 - **Disk full on 20 GB volume:** Run `docker system prune -af` — Playwright images are ~1.5 GB each; `deploy.yml` prunes old images automatically before pulling.
+- **`Not authorized to perform sts:AssumeRoleWithWebIdentity`:** Check that the IAM trust policy `token.actions.githubusercontent.com:sub` matches the exact `sub` claim emitted by GitHub Actions — newer repositories use the immutable ID-based format `repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production` rather than `repo:<owner>/<repo>:environment:production`. Also verify `aud` is `sts.amazonaws.com`, the `deploy` job has `environment: production` + `id-token: write`, and `AWS_DEPLOY_ROLE_ARN` points to the right role ARN.
 - **`/api/ip` shows `127.0.0.1`:** Verify `proxy_set_header X-Forwarded-For $remote_addr;` is present in `/etc/nginx/sites-available/websec` and the container listens on `127.0.0.1:3001`.
