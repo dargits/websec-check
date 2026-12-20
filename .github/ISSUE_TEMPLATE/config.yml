@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability / Báo cáo lỗ hổng bảo mật
+    url: https://github.com/dargits/websec-check/security/advisories/new
+    about: Please report security issues privately via GitHub Security Advisories (do not open a public issue).

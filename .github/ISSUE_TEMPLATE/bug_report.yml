@@ -1,0 +1,51 @@
+name: Bug Report / Báo lỗi
+description: Report a bug or false positive / Báo cáo lỗi hoặc cảnh báo sai
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! For **security vulnerabilities**, please use GitHub Security Advisories instead of a public issue.
+        Cảm ơn bạn đã báo lỗi! Với **lỗ hổng bảo mật**, vui lòng báo cáo riêng qua mục Security của repository.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description / Mô tả lỗi
+      description: What happened vs what you expected? / Điều gì đã xảy ra và bạn mong đợi kết quả nào?
+      placeholder: Describe the issue clearly...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce / Các bước tái hiện
+      placeholder: |
+        1. Go to '...'
+        2. Enter '...'
+        3. Observe '...'
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Affected Page / Trang gặp lỗi
+      options:
+        - Website Scan (/)
+        - Scan Result (/r/:id)
+        - Browser Privacy (/privacy)
+        - Browser Fingerprint (/fingerprint)
+        - Methodology (/about)
+        - API / Backend
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & OS / Trình duyệt & Hệ điều hành
+      placeholder: e.g. Chrome 135 on Windows 11, Firefox 137 on Ubuntu 26.04
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context / Thông tin bổ sung
+      description: Screenshots, console errors, or observed values (do not paste private tokens or cookies).

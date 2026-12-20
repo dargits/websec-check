@@ -1,6 +1,6 @@
 # Deployment Guide — WebSec Check (`websec.shyit.id.vn`)
 
-This guide covers provisioning a dedicated AWS EC2 `t3.micro` instance (Ubuntu 24.04 LTS, 1 GB RAM + 2 GB swap, 20 GB gp3) and connecting GitHub Actions OIDC deployment.
+This guide covers provisioning a dedicated AWS EC2 `t3.micro` instance (Ubuntu 26.04 LTS — also compatible with Ubuntu 24.04 LTS, 1 GB RAM + 2 GB swap, 20 GB gp3) and connecting GitHub Actions OIDC deployment.
 
 ---
 
@@ -8,7 +8,7 @@ This guide covers provisioning a dedicated AWS EC2 `t3.micro` instance (Ubuntu 2
 
 When launching the EC2 instance in `ap-southeast-1`:
 
-1. **Instance type & storage:** `t3.micro`, Ubuntu 24.04 LTS, 20 GB `gp3` root volume.
+1. **Instance type & storage:** `t3.micro`, Ubuntu 26.04 LTS (or 24.04 LTS), 20 GB `gp3` root volume.
 2. **IAM instance profile:** **None** (do NOT attach an IAM role to this EC2 instance).
 3. **Metadata options:**
    - **IMDSv2:** Required (`HttpTokens=required`)
@@ -83,12 +83,12 @@ Edit `~/websec/.env` as needed (defaults in `.env.example` are production-ready 
 
 ---
 
-## 3. Chromium sandbox on Ubuntu 24.04+
+## 3. Chromium sandbox on Ubuntu 26.04 / 24.04+
 
-WebSec Check runs Chromium with its OS sandbox **enabled** (`chromiumSandbox: true`) inside a hardened container (`pwuser`, `read_only: true`, `cap_drop: [ALL]`). On Ubuntu 24.04+, two kernel/container interactions prevent Chromium's namespace sandbox from starting unless configured properly:
+WebSec Check runs Chromium with its OS sandbox **enabled** (`chromiumSandbox: true`) inside a hardened container (`pwuser`, `read_only: true`, `cap_drop: [ALL]`). On Ubuntu 26.04 (and 24.04+), two kernel/container interactions prevent Chromium's namespace sandbox from starting unless configured properly:
 
 1. **AppArmor unprivileged userns restriction (`kernel.apparmor_restrict_unprivileged_userns=1`):**
-   Ubuntu 24.04 blocks unprivileged processes under Docker's default `docker-default` AppArmor profile from creating user namespaces (`clone(CLONE_NEWUSER)`).
+   Ubuntu 26.04 and 24.04 block unprivileged processes under Docker's default `docker-default` AppArmor profile from creating user namespaces (`clone(CLONE_NEWUSER)`).
    - **Our fix:** We ship [`deploy/apparmor/websec-chromium`](../deploy/apparmor/websec-chromium) (`docker-default` plus `userns,`) and [`deploy/install-apparmor.sh`](../deploy/install-apparmor.sh). `docker-compose.yml` applies `apparmor=websec-chromium` and `deploy.yml` installs & verifies the profile (`sudo aa-status | grep -q websec-chromium`) on every deploy.
    - **Why we did NOT disable the sandbox or the global sysctl:** Running `--no-sandbox` would leave Chromium's renderer exposed directly to the container OS when visiting untrusted URLs, and setting `kernel.apparmor_restrict_unprivileged_userns=0` globally would weaken every other process on the host. Scoping `userns,` to the single `websec-chromium` AppArmor profile preserves both protections. (GitHub Actions CI relaxes `apparmor_restrict_unprivileged_userns` only on disposable runner VMs that exclusively load our local test fixtures, whereas production keeps the host sysctl enabled and relies on the dedicated AppArmor profile.)
 
