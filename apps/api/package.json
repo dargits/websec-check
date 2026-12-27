@@ -22,7 +22,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "ipaddr.js": "^2.5.0",
-    "lru-cache": "^11.6.3",
+    "lru-cache": "^11.6.6",
     "maxmind": "^5.1.1",
     "nanoid": "^6.0.2",
     "p-queue": "^10.0.0",
